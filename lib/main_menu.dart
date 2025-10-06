@@ -25,7 +25,6 @@ class _MainMenuState extends State<MainMenu> {
       _selectedIndex = index;
     });
 
-    // 🔹 Placeholder for navigation logic
     switch (index) {
       case 0:
         _navigateToPage("Home");
