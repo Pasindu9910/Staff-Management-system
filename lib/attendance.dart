@@ -45,6 +45,22 @@ class _AttendancePageState extends State<AttendancePage> {
   // Helper to add leading zero
   String _twoDigits(int n) => n.toString().padLeft(2, '0');
 
+  // --- Group attendance records by date ---
+  Map<String, List<dynamic>> _groupByDate(List<dynamic> data) {
+    final Map<String, List<dynamic>> grouped = {};
+
+    for (var item in data) {
+      final date = item['c_date'] ?? 'Unknown';
+      if (!grouped.containsKey(date)) {
+        grouped[date] = [];
+      }
+      grouped[date]!.add(item);
+    }
+
+    return grouped;
+  }
+
+  // --- Fetch attendance data ---
   Future<void> fetchAttendance() async {
     String startDate = _startDateController.text.trim();
     String endDate = _endDateController.text.trim();
@@ -185,32 +201,85 @@ class _AttendancePageState extends State<AttendancePage> {
                 style: const TextStyle(color: Colors.red, fontSize: 16),
               ),
 
-            // --- Attendance Cards ---
+            // --- Grouped Attendance Cards ---
             if (attendanceData.isNotEmpty)
-              ...attendanceData.map(
-                (item) => Card(
-                  margin: const EdgeInsets.symmetric(vertical: 8),
+              ..._groupByDate(attendanceData).entries.map((entry) {
+                final date = entry.key;
+                final records = entry.value;
+
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  elevation: 3,
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.access_time,
-                      color: Colors.blueAccent,
-                    ),
-                    title: Text("Date: ${item['c_date'] ?? 'N/A'}"),
-                    subtitle: Column(
+                  elevation: 5,
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Time: ${item['c_time'] ?? 'N/A'}"),
-                        Text("Location: ${item['c_location'] ?? 'N/A'}"),
-                        Text("EPF: ${item['epf'] ?? 'N/A'}"),
+                        // --- Date Header ---
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.blueAccent.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(
+                            child: Text(
+                              "📅 $date",
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blueAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // --- Records List ---
+                        ...records.map(
+                          (record) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.access_time,
+                                  color: Colors.blueAccent,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        "Time: ${record['c_time'] ?? 'N/A'}",
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        "Location: ${record['c_location'] ?? 'N/A'}",
+                                      ),
+                                      Text("EPF: ${record['epf'] ?? 'N/A'}"),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-              ),
+                );
+              }),
           ],
         ),
       ),
