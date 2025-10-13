@@ -30,4 +30,4 @@ flutter:
 flutter_icons:
   android: true
   ios: true
-  image_path: "assets/LOGON.png"
+  image_path: "assets/Logo.png"
