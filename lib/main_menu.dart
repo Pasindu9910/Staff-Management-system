@@ -1,11 +1,9 @@
-import 'dart:io';
+import 'package:employee_system/login.dart';
+import 'package:flutter/material.dart';
 import 'package:employee_system/attendance.dart';
-// import 'package:employee_system/leave_maintenance.dart';
 import 'package:employee_system/salary_view.dart';
 import 'package:employee_system/profile_page.dart';
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
+// ⚠️ Replace with your actual login page file
 
 class MainMenu extends StatefulWidget {
   const MainMenu({super.key});
@@ -16,13 +14,17 @@ class MainMenu extends StatefulWidget {
 
 class _MainMenuState extends State<MainMenu> {
   int _selectedIndex = 0;
-  File? _profileImage;
-  final ImagePicker _picker = ImagePicker();
-
-  // 👉 Controller to handle swipe navigation
   final PageController _pageController = PageController();
 
-  // ✅ Bottom navigation tap
+  // Titles for AppBar based on tab
+  final List<String> _pageTitles = [
+    'Dashboard',
+    'Salary View',
+    'Attendance',
+    'Profile',
+  ];
+
+  // Bottom Navigation Tap
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
@@ -34,46 +36,12 @@ class _MainMenuState extends State<MainMenu> {
     );
   }
 
-  Future<void> _pickImage() async {
-    PermissionStatus status;
-    if (Platform.isAndroid) {
-      status = await Permission.storage.request();
-    } else {
-      status = await Permission.photos.request();
-    }
-
-    if (!status.isGranted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Gallery access denied")));
-      return;
-    }
-
-    try {
-      final XFile? pickedFile = await _picker.pickImage(
-        source: ImageSource.gallery,
-      );
-
-      if (pickedFile != null) {
-        setState(() {
-          _profileImage = File(pickedFile.path);
-        });
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Error picking image: $e")));
-    }
-  }
-
-  // Pages for PageView
+  // Page list
   List<Widget> get _pages => [
     _buildHomePage(),
     const SalaryView(),
-    // const LeaveMaintenancePage(),
     const AttendancePage(),
     const ProfilePage(),
-    _buildProfilePage(),
   ];
 
   @override
@@ -81,36 +49,43 @@ class _MainMenuState extends State<MainMenu> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
         elevation: 0,
         toolbarHeight: 80,
-        title: const Padding(
-          padding: EdgeInsets.only(top: 15.0),
+        title: Padding(
+          padding: const EdgeInsets.only(top: 15.0),
           child: Text(
-            "Dashboard",
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+            _pageTitles[_selectedIndex], // 👈 Dynamic title
+            style: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         centerTitle: true,
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12.0),
-            child: GestureDetector(
-              onTap: _pickImage,
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.grey[300],
-                backgroundImage: _profileImage != null
-                    ? FileImage(_profileImage!)
-                    : null,
-                child: _profileImage == null
-                    ? const Icon(Icons.person, color: Colors.white)
-                    : null,
+            padding: const EdgeInsets.only(right: 12.0, top: 10),
+            child: IconButton(
+              icon: const Icon(
+                Icons.power_settings_new,
+                color: Colors.red,
+                size: 30,
               ),
+              onPressed: () {
+                // Navigate back to Login page
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginPage()),
+                );
+              },
+              tooltip: "Logout",
             ),
           ),
         ],
       ),
 
+      // Swipe Navigation
       body: PageView(
         controller: _pageController,
         onPageChanged: (index) {
@@ -121,6 +96,7 @@ class _MainMenuState extends State<MainMenu> {
         children: _pages,
       ),
 
+      // Bottom Navigation Bar
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _selectedIndex,
@@ -133,10 +109,6 @@ class _MainMenuState extends State<MainMenu> {
             icon: Icon(Icons.receipt_long),
             label: "Salary",
           ),
-          // BottomNavigationBarItem(
-          //   icon: Icon(Icons.calendar_today),
-          //   label: "Leave",
-          // ),
           BottomNavigationBarItem(
             icon: Icon(Icons.access_time),
             label: "Attendance",
@@ -147,7 +119,7 @@ class _MainMenuState extends State<MainMenu> {
     );
   }
 
-  // ✅ Home Page Widget
+  // ✅ Dashboard (Home)
   Widget _buildHomePage() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
@@ -177,6 +149,7 @@ class _MainMenuState extends State<MainMenu> {
           ),
           const SizedBox(height: 20),
 
+          // Dashboard Cards
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -192,19 +165,12 @@ class _MainMenuState extends State<MainMenu> {
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(1),
               ),
-              // _buildDashboardCard(
-              //   icon: Icons.calendar_today,
-              //   title: "Leave Maintenance",
-              //   subtitle: "Check leave history or apply for new leave.",
-              //   color: const Color(0xFF3B5BF4),
-              //   onTap: () => _onItemTapped(2),
-              // ),
               _buildDashboardCard(
                 icon: Icons.check_circle_outline,
                 title: "Check Attendance",
                 subtitle: "View your attendance records and check-ins.",
                 color: const Color(0xFF3B5BF4),
-                onTap: () => _onItemTapped(3),
+                onTap: () => _onItemTapped(2),
               ),
             ],
           ),
@@ -213,16 +179,7 @@ class _MainMenuState extends State<MainMenu> {
     );
   }
 
-  // ✅ Simple Profile Page
-  Widget _buildProfilePage() {
-    return const Center(
-      child: Text(
-        "Profile Page",
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
+  // ✅ Dashboard Card UI
   Widget _buildDashboardCard({
     required IconData icon,
     required String title,

@@ -162,7 +162,7 @@ class _LoginPageState extends State<LoginPage> {
                     controller: _usernameController,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.badge_outlined),
-                      hintText: "Username",
+                      hintText: "Cicl Username",
                       border: const OutlineInputBorder(),
                       errorText: _usernameError, // 👈 Added inline validation
                     ),
@@ -175,7 +175,7 @@ class _LoginPageState extends State<LoginPage> {
                     obscureText: true,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.lock_outline),
-                      hintText: "Password",
+                      hintText: "Cicl Password",
                       border: const OutlineInputBorder(),
                       errorText: _passwordError, // 👈 Added inline validation
                     ),
