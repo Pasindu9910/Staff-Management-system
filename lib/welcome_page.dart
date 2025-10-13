@@ -74,7 +74,7 @@ class _WelcomePageState extends State<WelcomePage>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset('assets/LOGON.png', height: 200),
+              Image.asset('assets/Logo.png', height: 200),
               const SizedBox(height: 40),
 
               SlideTransition(

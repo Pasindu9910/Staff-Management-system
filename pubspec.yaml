@@ -23,6 +23,7 @@ flutter:
   assets:
     - assets/LOGON.png
     - assets/logback.mp4
+    - assets/Logo.png
   uses-material-design: true
 
 flutter_icons:
