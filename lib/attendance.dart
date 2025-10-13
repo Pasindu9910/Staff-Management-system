@@ -69,20 +69,15 @@ class _AttendancePageState extends State<AttendancePage> {
       attendanceData = [];
     });
 
+    // Build URL for GET
     final url = Uri.parse(
       'http://portal.ci.lk:8070/attendance/AttendanceRange/$startDate/$endDate',
     );
 
     try {
-      final response = await http.post(
+      final response = await http.get(
         url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $authToken',
-        },
-        body: jsonEncode([
-          {"epf": epf, "c_date": "", "c_time": "", "c_location": ""},
-        ]),
+        headers: {'Authorization': 'Bearer $authToken'},
       );
 
       if (response.statusCode == 200) {

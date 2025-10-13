@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:employee_system/attendance.dart';
-import 'package:employee_system/leave_maintenance.dart';
+// import 'package:employee_system/leave_maintenance.dart';
 import 'package:employee_system/salary_view.dart';
 import 'package:employee_system/profile_page.dart';
 import 'package:flutter/material.dart';
@@ -70,7 +70,7 @@ class _MainMenuState extends State<MainMenu> {
   List<Widget> get _pages => [
     _buildHomePage(),
     const SalaryView(),
-    const LeaveMaintenancePage(),
+    // const LeaveMaintenancePage(),
     const AttendancePage(),
     const ProfilePage(),
     _buildProfilePage(),
@@ -133,10 +133,10 @@ class _MainMenuState extends State<MainMenu> {
             icon: Icon(Icons.receipt_long),
             label: "Salary",
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: "Leave",
-          ),
+          // BottomNavigationBarItem(
+          //   icon: Icon(Icons.calendar_today),
+          //   label: "Leave",
+          // ),
           BottomNavigationBarItem(
             icon: Icon(Icons.access_time),
             label: "Attendance",
@@ -192,13 +192,13 @@ class _MainMenuState extends State<MainMenu> {
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(1),
               ),
-              _buildDashboardCard(
-                icon: Icons.calendar_today,
-                title: "Leave Maintenance",
-                subtitle: "Check leave history or apply for new leave.",
-                color: const Color(0xFF3B5BF4),
-                onTap: () => _onItemTapped(2),
-              ),
+              // _buildDashboardCard(
+              //   icon: Icons.calendar_today,
+              //   title: "Leave Maintenance",
+              //   subtitle: "Check leave history or apply for new leave.",
+              //   color: const Color(0xFF3B5BF4),
+              //   onTap: () => _onItemTapped(2),
+              // ),
               _buildDashboardCard(
                 icon: Icons.check_circle_outline,
                 title: "Check Attendance",

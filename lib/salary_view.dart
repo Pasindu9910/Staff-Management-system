@@ -1,19 +1,342 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:employee_system/global_data.dart'; // ✅ import global token
 
-class SalaryView extends StatelessWidget {
+class SalaryView extends StatefulWidget {
   const SalaryView({super.key});
+
+  @override
+  State<SalaryView> createState() => _SalaryViewState();
+}
+
+class _SalaryViewState extends State<SalaryView> {
+  final TextEditingController _pinController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController();
+
+  Map<String, dynamic>? salarySlip;
+  List<dynamic> deductions = [];
+  bool isLoadingSlip = false;
+  bool isLoadingDeduction = false;
+  String? errorSlip;
+  String? errorDeduction;
+
+  String _twoDigits(int n) => n.toString().padLeft(2, '0');
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      setState(() {
+        _dateController.text =
+            "${picked.year}-${_twoDigits(picked.month)}-${_twoDigits(picked.day)}";
+      });
+    }
+  }
+
+  // ✅ Fetch Salary Slip with Token
+  Future<void> fetchSalarySlip() async {
+    String pin = _pinController.text.trim();
+    String date = _dateController.text.trim();
+
+    if (pin.isEmpty || date.isEmpty) {
+      setState(() {
+        errorSlip = "Please enter both PIN and Date";
+      });
+      return;
+    }
+
+    setState(() {
+      isLoadingSlip = true;
+      errorSlip = null;
+      salarySlip = null;
+    });
+
+    final url = Uri.parse(
+      'http://portal.ci.lk:8070/sal/slip?pinenter=$pin&dateenter=$date',
+    );
+
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $authToken', // ✅ Token added here
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          salarySlip = data;
+          isLoadingSlip = false;
+        });
+      } else {
+        setState(() {
+          errorSlip = "Failed to fetch salary slip (${response.statusCode})";
+          isLoadingSlip = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        errorSlip = "Error: $e";
+        isLoadingSlip = false;
+      });
+    }
+  }
+
+  // ✅ Fetch Deductions with Token
+  Future<void> fetchDeductions() async {
+    String date = _dateController.text.trim();
+
+    if (date.isEmpty) {
+      setState(() {
+        errorDeduction = "Please select a Date first";
+      });
+      return;
+    }
+
+    setState(() {
+      isLoadingDeduction = true;
+      errorDeduction = null;
+      deductions = [];
+    });
+
+    final url = Uri.parse('http://portal.ci.lk:8070/sal/deduction?date=$date');
+
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $authToken', // ✅ Token added here too
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          deductions = data;
+          isLoadingDeduction = false;
+        });
+      } else {
+        setState(() {
+          errorDeduction =
+              "Failed to fetch deductions (${response.statusCode})";
+          isLoadingDeduction = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        errorDeduction = "Error: $e";
+        isLoadingDeduction = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Salary View'),
-        automaticallyImplyLeading: false,
-      ),
-      body: const Center(
-        child: Text(
-          'Salary details will appear here.',
-          style: TextStyle(fontSize: 18),
+      backgroundColor: Colors.blue[50],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            // Salary Slip Card
+            Card(
+              elevation: 6,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Salary Slip",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blueAccent,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _pinController,
+                      decoration: const InputDecoration(
+                        labelText: "Enter PIN",
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.lock),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _dateController,
+                      readOnly: true,
+                      decoration: const InputDecoration(
+                        labelText: "Select Date (yyyy-mm-dd)",
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.date_range),
+                      ),
+                      onTap: () => _selectDate(context),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: isLoadingSlip ? null : fetchSalarySlip,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueAccent,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: isLoadingSlip
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                "Get Salary Slip",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (errorSlip != null)
+                      Text(
+                        errorSlip!,
+                        style: const TextStyle(color: Colors.red, fontSize: 14),
+                      ),
+
+                    if (salarySlip != null)
+                      Card(
+                        color: Colors.white,
+                        elevation: 4,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text("Name: ${salarySlip!['name'] ?? ''}"),
+                              Text("Branch: ${salarySlip!['branch'] ?? ''}"),
+                              Text("Department: ${salarySlip!['dpt'] ?? ''}"),
+                              const Divider(),
+                              Text("Basic Salary: Rs. ${salarySlip!['basic']}"),
+                              Text(
+                                "Allowances: Rs. ${salarySlip!['allowance']}",
+                              ),
+                              Text(
+                                "Travelling: Rs. ${salarySlip!['travelling']}",
+                              ),
+                              const Divider(),
+                              Text("Net Salary: Rs. ${salarySlip!['netsal']}"),
+                              Text("EPF: Rs. ${salarySlip!['epff']}"),
+                              Text("ETF: Rs. ${salarySlip!['etf']}"),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Deduction Card
+            Card(
+              elevation: 6,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Deductions",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: isLoadingDeduction ? null : fetchDeductions,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.redAccent,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: isLoadingDeduction
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                "Get Deductions",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (errorDeduction != null)
+                      Text(
+                        errorDeduction!,
+                        style: const TextStyle(color: Colors.red, fontSize: 14),
+                      ),
+
+                    if (deductions.isNotEmpty)
+                      Column(
+                        children: deductions.map((item) {
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 6),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 3,
+                            child: ListTile(
+                              leading: const Icon(
+                                Icons.remove_circle,
+                                color: Colors.redAccent,
+                              ),
+                              title: Text(item['name']),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("Amount: Rs. ${item['amount']}"),
+                                  Text("From: ${item['fromDate']}"),
+                                  Text("To: ${item['toDate']}"),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
