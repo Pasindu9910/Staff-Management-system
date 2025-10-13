@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:employee_system/attendance.dart';
 import 'package:employee_system/leave_maintenance.dart';
 import 'package:employee_system/salary_view.dart';
+import 'package:employee_system/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -71,6 +72,7 @@ class _MainMenuState extends State<MainMenu> {
     const SalaryView(),
     const LeaveMaintenancePage(),
     const AttendancePage(),
+    const ProfilePage(),
     _buildProfilePage(),
   ];
 

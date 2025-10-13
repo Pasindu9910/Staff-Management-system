@@ -1,0 +1,229 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'global_data.dart'; // import your token
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  Map<String, dynamic>? employeeData;
+  bool isLoading = true;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchProfileData();
+  }
+
+  Future<void> fetchProfileData() async {
+    const url = 'http://portal.ci.lk:8070/employee/personaldetails';
+    try {
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Bearer $authToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          employeeData = jsonDecode(response.body);
+          isLoading = false;
+        });
+      } else {
+        setState(() {
+          error = 'Failed to load data (${response.statusCode})';
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        error = 'Error: $e';
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.blue[50],
+
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : error != null
+          ? Center(
+              child: Text(error!, style: const TextStyle(color: Colors.red)),
+            )
+          : employeeData == null
+          ? const Center(child: Text('No data available'))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // --- Profile Header ---
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    elevation: 5,
+                    color: Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.account_circle,
+                            size: 80,
+                            color: Colors.blueAccent,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            employeeData!['firstName'] ?? 'N/A',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            employeeData!['designation'] ?? 'Employee',
+                            style: const TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // --- Info Sections ---
+                  _buildSectionTitle('Personal Information'),
+                  _buildInfoCard(
+                    'Full Name',
+                    employeeData!['surname'] ?? 'N/A',
+                    Icons.person,
+                  ),
+                  _buildInfoCard('Gender', employeeData!['gender'], Icons.male),
+                  _buildInfoCard(
+                    'Date of Birth',
+                    employeeData!['dateOfBirth'],
+                    Icons.cake,
+                  ),
+                  _buildInfoCard('NIC', employeeData!['nic'], Icons.badge),
+                  _buildInfoCard(
+                    'Marital Status',
+                    employeeData!['marragists'],
+                    Icons.favorite_border,
+                  ),
+                  _buildInfoCard(
+                    'Religion',
+                    employeeData!['religious'],
+                    Icons.account_balance,
+                  ),
+
+                  const SizedBox(height: 20),
+                  _buildSectionTitle('Work Information'),
+                  _buildInfoCard(
+                    'Employee ID',
+                    employeeData!['empid'],
+                    Icons.card_membership,
+                  ),
+                  _buildInfoCard(
+                    'Department',
+                    employeeData!['department'],
+                    Icons.apartment,
+                  ),
+                  _buildInfoCard(
+                    'Designation',
+                    employeeData!['designation'],
+                    Icons.work,
+                  ),
+                  _buildInfoCard(
+                    'Employment Mode',
+                    employeeData!['empmode'],
+                    Icons.flag_circle,
+                  ),
+                  _buildInfoCard(
+                    'Company',
+                    employeeData!['company'],
+                    Icons.business_center,
+                  ),
+                  _buildInfoCard(
+                    'Location',
+                    employeeData!['location'],
+                    Icons.location_on,
+                  ),
+                  _buildInfoCard(
+                    'Date of Appointment',
+                    employeeData!['doa'],
+                    Icons.calendar_today,
+                  ),
+                  _buildInfoCard(
+                    'Retirement Date',
+                    employeeData!['doret'],
+                    Icons.event_note,
+                  ),
+
+                  const SizedBox(height: 20),
+                  _buildSectionTitle('Contact Information'),
+                  _buildInfoCard(
+                    'Telephone',
+                    employeeData!['telephoneNumber'],
+                    Icons.phone,
+                  ),
+                  _buildInfoCard(
+                    'Address Line 1',
+                    employeeData!['addressLine1'],
+                    Icons.home,
+                  ),
+                  _buildInfoCard(
+                    'Address Line 2',
+                    employeeData!['addressLine2'],
+                    Icons.home_outlined,
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 16),
+      child: Row(
+        children: [
+          Container(width: 5, height: 25, color: Colors.blueAccent),
+          const SizedBox(width: 10),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.blueAccent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoCard(String label, dynamic value, IconData icon) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      child: ListTile(
+        leading: Icon(icon, color: Colors.blueAccent),
+        title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(value?.toString() ?? 'N/A'),
+      ),
+    );
+  }
+}

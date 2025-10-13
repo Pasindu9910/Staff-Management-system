@@ -6,7 +6,10 @@ class SalaryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Salary View')),
+      appBar: AppBar(
+        title: const Text('Salary View'),
+        automaticallyImplyLeading: false,
+      ),
       body: const Center(
         child: Text(
           'Salary details will appear here.',
