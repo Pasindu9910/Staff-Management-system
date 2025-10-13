@@ -1,3 +1,4 @@
+import 'package:employee_system/global_data.dart';
 import 'package:employee_system/login.dart';
 import 'package:flutter/material.dart';
 import 'package:employee_system/attendance.dart';
@@ -121,6 +122,7 @@ class _MainMenuState extends State<MainMenu> {
 
   // ✅ Dashboard (Home)
   Widget _buildHomePage() {
+    final displayName = username ?? "User";
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -132,15 +134,18 @@ class _MainMenuState extends State<MainMenu> {
               color: Colors.grey[200],
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Welcome Back!",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  "Welcome Back! $displayName",
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                SizedBox(height: 4),
-                Text(
+                const SizedBox(height: 4),
+                const Text(
                   "Manage your staff details efficiently.",
                   style: TextStyle(color: Colors.black54),
                 ),

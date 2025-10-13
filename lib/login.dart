@@ -84,6 +84,7 @@ class _LoginPageState extends State<LoginPage> {
         final data = jsonDecode(response.body);
         authToken = data["token"];
         epf = data["epf"];
+        username = data["username"];
         debugPrint("Token: $authToken");
 
         if (context.mounted) {

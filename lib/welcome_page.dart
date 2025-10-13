@@ -12,11 +12,9 @@ class _WelcomePageState extends State<WelcomePage>
     with TickerProviderStateMixin {
   late AnimationController _controller1;
   late AnimationController _controller2;
-  late AnimationController _controller3;
 
   late Animation<Offset> _offset1;
   late Animation<Offset> _offset2;
-  late Animation<Offset> _offset3;
 
   @override
   void initState() {
@@ -27,10 +25,6 @@ class _WelcomePageState extends State<WelcomePage>
       duration: const Duration(milliseconds: 600),
     );
     _controller2 = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _controller3 = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
@@ -45,15 +39,8 @@ class _WelcomePageState extends State<WelcomePage>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller2, curve: Curves.easeOut));
 
-    _offset3 = Tween<Offset>(
-      begin: const Offset(-2, 0),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller3, curve: Curves.easeOut));
-
     _controller1.forward().whenComplete(() {
-      _controller2.forward().whenComplete(() {
-        _controller3.forward();
-      });
+      _controller2.forward().whenComplete(() {});
     });
   }
 
@@ -61,7 +48,6 @@ class _WelcomePageState extends State<WelcomePage>
   void dispose() {
     _controller1.dispose();
     _controller2.dispose();
-    _controller3.dispose();
     super.dispose();
   }
 
@@ -80,12 +66,13 @@ class _WelcomePageState extends State<WelcomePage>
               SlideTransition(
                 position: _offset1,
                 child: const Text(
-                  "Comprehensive solution",
+                  "For the people",
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 27,
+                    fontSize: 40,
                     fontWeight: FontWeight.bold,
+                    fontFamily: 'cursive',
                   ),
                 ),
               ),
@@ -94,26 +81,13 @@ class _WelcomePageState extends State<WelcomePage>
               SlideTransition(
                 position: _offset2,
                 child: const Text(
-                  "for efficient staff",
+                  "By the people",
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 27,
                     fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-
-              // Line 3
-              SlideTransition(
-                position: _offset3,
-                child: const Text(
-                  "management.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
-                    fontWeight: FontWeight.bold,
+                    fontFamily: 'cursive',
                   ),
                 ),
               ),
