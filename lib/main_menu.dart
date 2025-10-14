@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:employee_system/attendance.dart';
 import 'package:employee_system/salary_view.dart';
 import 'package:employee_system/profile_page.dart';
-// ⚠️ Replace with your actual login page file
 
 class MainMenu extends StatefulWidget {
   const MainMenu({super.key});
@@ -17,7 +16,6 @@ class _MainMenuState extends State<MainMenu> {
   int _selectedIndex = 0;
   final PageController _pageController = PageController();
 
-  // Titles for AppBar based on tab
   final List<String> _pageTitles = [
     'Dashboard',
     'Salary View',
@@ -25,7 +23,6 @@ class _MainMenuState extends State<MainMenu> {
     'Profile',
   ];
 
-  // Bottom Navigation Tap
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
@@ -37,7 +34,6 @@ class _MainMenuState extends State<MainMenu> {
     );
   }
 
-  // Page list
   List<Widget> get _pages => [
     _buildHomePage(),
     const SalaryView(),
@@ -56,7 +52,7 @@ class _MainMenuState extends State<MainMenu> {
         title: Padding(
           padding: const EdgeInsets.only(top: 15.0),
           child: Text(
-            _pageTitles[_selectedIndex], // 👈 Dynamic title
+            _pageTitles[_selectedIndex],
             style: const TextStyle(
               color: Colors.black,
               fontWeight: FontWeight.bold,
@@ -74,7 +70,6 @@ class _MainMenuState extends State<MainMenu> {
                 size: 30,
               ),
               onPressed: () {
-                // Navigate back to Login page
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -86,7 +81,6 @@ class _MainMenuState extends State<MainMenu> {
         ],
       ),
 
-      // Swipe Navigation
       body: PageView(
         controller: _pageController,
         onPageChanged: (index) {
@@ -97,7 +91,6 @@ class _MainMenuState extends State<MainMenu> {
         children: _pages,
       ),
 
-      // Bottom Navigation Bar
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _selectedIndex,
@@ -120,7 +113,6 @@ class _MainMenuState extends State<MainMenu> {
     );
   }
 
-  // ✅ Dashboard (Home)
   Widget _buildHomePage() {
     final displayName = username ?? "User";
     return SingleChildScrollView(
@@ -154,7 +146,6 @@ class _MainMenuState extends State<MainMenu> {
           ),
           const SizedBox(height: 20),
 
-          // Dashboard Cards
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -184,7 +175,6 @@ class _MainMenuState extends State<MainMenu> {
     );
   }
 
-  // ✅ Dashboard Card UI
   Widget _buildDashboardCard({
     required IconData icon,
     required String title,
