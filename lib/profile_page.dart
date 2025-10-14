@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'global_data.dart';
-import 'notification_service.dart';
+// Notifications plugin removed due to build problems; use in-app dialog instead.
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -19,10 +19,8 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    // Initialize notifications and then fetch profile data
-    NotificationService().init().then((_) {
-      fetchProfileData();
-    });
+    // Fetch profile data
+    fetchProfileData();
   }
 
   Future<void> fetchProfileData() async {
@@ -41,7 +39,7 @@ class _ProfilePageState extends State<ProfilePage> {
           employeeData = jsonDecode(response.body);
           isLoading = false;
         });
-        // After data is set, check for birthday
+        // After data is set, check for birthday and show an in-app dialog
         _checkAndShowBirthday();
       } else {
         setState(() {
@@ -100,10 +98,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 .trim();
         const message =
             'May your birthday be as wonderful as you are! (੭ˊᵕˋ)੭🎂';
-        NotificationService().showBirthdayNotification(
-          name: name,
-          message: message,
-        );
+        // Show in-app dialog
+        if (mounted) {
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Happy Birthday! 🎉'),
+              content: Text('$message\n\n$name'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
       }
     } catch (e) {
       // ignore parsing errors

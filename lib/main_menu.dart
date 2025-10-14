@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:employee_system/global_data.dart';
 import 'package:employee_system/login.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:employee_system/attendance.dart';
 import 'package:employee_system/salary_view.dart';
 import 'package:employee_system/profile_page.dart';
@@ -15,6 +17,61 @@ class MainMenu extends StatefulWidget {
 class _MainMenuState extends State<MainMenu> {
   int _selectedIndex = 0;
   final PageController _pageController = PageController();
+
+  Map<String, dynamic>? totalLeaves;
+  Map<String, dynamic>? balanceLeaves;
+  bool isLoadingLeaves = false;
+  String? errorLeaves;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchLeaveSummary();
+  }
+
+  Future<void> fetchLeaveSummary() async {
+    setState(() {
+      isLoadingLeaves = true;
+      errorLeaves = null;
+    });
+
+    try {
+      final totalUrl = Uri.parse(
+        "http://portal.ci.lk:8070/api/leaves/TotalLeaveCountSetJanFirst",
+      );
+      final balanceUrl = Uri.parse(
+        "http://portal.ci.lk:8070/api/leaves/BlanceLeaveCount",
+      );
+
+      final totalResponse = await http.get(
+        totalUrl,
+        headers: {'Authorization': 'Bearer $authToken'},
+      );
+      final balanceResponse = await http.get(
+        balanceUrl,
+        headers: {'Authorization': 'Bearer $authToken'},
+      );
+
+      if (totalResponse.statusCode == 200 &&
+          balanceResponse.statusCode == 200) {
+        setState(() {
+          totalLeaves = jsonDecode(totalResponse.body);
+          balanceLeaves = jsonDecode(balanceResponse.body);
+          isLoadingLeaves = false;
+        });
+      } else {
+        setState(() {
+          errorLeaves = "Failed to load leave data";
+          isLoadingLeaves = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        errorLeaves = "Error fetching leaves: $e";
+        isLoadingLeaves = false;
+      });
+    }
+  }
 
   final List<String> _pageTitles = [
     'Dashboard',
@@ -43,14 +100,10 @@ class _MainMenuState extends State<MainMenu> {
 
   Future<bool> _onWillPop() async {
     if (_selectedIndex != 0) {
-      // Go back to Dashboard
-      setState(() {
-        _selectedIndex = 0;
-      });
+      setState(() => _selectedIndex = 0);
       _pageController.jumpToPage(0);
       return false;
     } else {
-      // Go back to Login Page
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -102,11 +155,7 @@ class _MainMenuState extends State<MainMenu> {
         ),
         body: PageView(
           controller: _pageController,
-          onPageChanged: (index) {
-            setState(() {
-              _selectedIndex = index;
-            });
-          },
+          onPageChanged: (index) => setState(() => _selectedIndex = index),
           children: _pages,
         ),
         bottomNavigationBar: BottomNavigationBar(
@@ -134,11 +183,13 @@ class _MainMenuState extends State<MainMenu> {
 
   Widget _buildHomePage() {
     final displayName = username ?? "User";
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Welcome section
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -164,6 +215,8 @@ class _MainMenuState extends State<MainMenu> {
             ),
           ),
           const SizedBox(height: 20),
+
+          // Dashboard buttons
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -175,19 +228,34 @@ class _MainMenuState extends State<MainMenu> {
               _buildDashboardCard(
                 icon: Icons.check_circle_outline,
                 title: "Check Attendance",
-                subtitle: "View your attendance records and check-ins.",
+                subtitle: "View your attendance records.",
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(1),
               ),
               _buildDashboardCard(
                 icon: Icons.receipt_long,
                 title: "Salary View",
-                subtitle: "Access your detailed salary statements.",
+                subtitle: "Access salary details.",
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(2),
               ),
             ],
           ),
+
+          const SizedBox(height: 25),
+
+          // 🟢 Leave Summary Section
+          if (isLoadingLeaves)
+            const Center(child: CircularProgressIndicator())
+          else if (errorLeaves != null)
+            Center(
+              child: Text(
+                errorLeaves!,
+                style: const TextStyle(color: Colors.red),
+              ),
+            )
+          else if (totalLeaves != null && balanceLeaves != null)
+            _buildLeaveSummaryCard(),
         ],
       ),
     );
@@ -236,5 +304,175 @@ class _MainMenuState extends State<MainMenu> {
         ),
       ),
     );
+  }
+
+  Widget _buildLeaveSummaryCard() {
+    final total = totalLeaves!;
+    final balance = balanceLeaves!;
+
+    // Helper for safe conversion
+    int toInt(dynamic v) {
+      if (v == null) return 0;
+      if (v is int) return v;
+      if (v is double) return v.toInt();
+      if (v is String) {
+        final i = int.tryParse(v);
+        if (i != null) return i;
+        final d = double.tryParse(v);
+        if (d != null) return d.toInt();
+      }
+      if (v is num) return v.toInt();
+      return 0;
+    }
+
+    Map<String, Map<String, int>> leaveData = {
+      "Annual": {
+        "Total": toInt(total["reanual"]),
+        "Remain": toInt(balance["Annual"]),
+      },
+      "Casual": {
+        "Total": toInt(total["recasual"]),
+        "Remain": toInt(balance["Casual"]),
+      },
+      "Medical": {
+        "Total": toInt(total["remedical"]),
+        "Remain": toInt(balance["Medical"]),
+      },
+      "Study": {
+        "Total": toInt(total["restusyleave"]),
+        "Remain": toInt(balance["Study"]),
+      },
+    };
+
+    return Card(
+      elevation: 5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Card Title
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Leave Summary",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                Icon(Icons.event_note_rounded, color: Colors.blue.shade700),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Leave items
+            Column(
+              children: leaveData.entries.map((entry) {
+                final leaveType = entry.key;
+                final total = entry.value["Total"] ?? 0;
+                final remain = entry.value["Remain"] ?? 0;
+                final taken = total - remain;
+                final progress = total == 0
+                    ? 0.0
+                    : (taken / total).clamp(0.0, 1.0);
+
+                return Container(
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.shade100),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            leaveType,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            "${(progress * 100).toStringAsFixed(1)}% used",
+                            style: TextStyle(
+                              color: progress > 0.8
+                                  ? Colors.redAccent
+                                  : Colors.blueGrey,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Progress bar
+                      LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 8,
+                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.blueAccent,
+                        backgroundColor: Colors.blue.shade100,
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Info chips
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          _buildInfoChip("Total", total, Colors.indigoAccent),
+                          _buildInfoChip("Taken", taken, Colors.orangeAccent),
+                          _buildInfoChip("Remain", remain, Colors.green),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(String label, int value, Color color) {
+    return Chip(
+      backgroundColor: color.withOpacity(0.15),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(backgroundColor: color, radius: 4),
+          const SizedBox(width: 5),
+          Text(
+            "$label: $value",
+            style: TextStyle(
+              color: _getReadableColor(color),
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _getReadableColor(Color color) {
+    // Slightly darken bright accent colors for text contrast
+    final hsl = HSLColor.fromColor(color);
+    final darkened = hsl.withLightness((hsl.lightness - 0.25).clamp(0.0, 1.0));
+    return darkened.toColor();
   }
 }
