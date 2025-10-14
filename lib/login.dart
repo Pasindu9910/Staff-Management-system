@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:async'; // ✅ Added for TimeoutException
+import 'dart:async';
 import 'package:employee_system/global_data.dart';
 import 'package:employee_system/main_menu.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +20,6 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _isLoading = false;
 
-  // ✅ Added variables to track validation errors
   String? _usernameError;
   String? _passwordError;
 
@@ -44,7 +43,6 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // ✅ Validate input before calling API
   bool _validateInputs() {
     setState(() {
       _usernameError = _usernameController.text.trim().isEmpty
@@ -58,9 +56,8 @@ class _LoginPageState extends State<LoginPage> {
     return _usernameError == null && _passwordError == null;
   }
 
-  // ✅ Login function with timeout and validation
   Future<void> _login() async {
-    if (!_validateInputs()) return; // Stop if validation fails
+    if (!_validateInputs()) return;
 
     setState(() {
       _isLoading = true;
@@ -78,7 +75,7 @@ class _LoginPageState extends State<LoginPage> {
               "password": _passwordController.text.trim(),
             }),
           )
-          .timeout(const Duration(seconds: 10)); // ⏱️ 10-second timeout
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -158,19 +155,17 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 24),
 
-                  // ✅ Username Field with error message
                   TextField(
                     controller: _usernameController,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.badge_outlined),
                       hintText: "Cicl Username",
                       border: const OutlineInputBorder(),
-                      errorText: _usernameError, // 👈 Added inline validation
+                      errorText: _usernameError,
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  // ✅ Password Field with error message
                   TextField(
                     controller: _passwordController,
                     obscureText: true,
@@ -178,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
                       prefixIcon: const Icon(Icons.lock_outline),
                       hintText: "Cicl Password",
                       border: const OutlineInputBorder(),
-                      errorText: _passwordError, // 👈 Added inline validation
+                      errorText: _passwordError,
                     ),
                   ),
                   const SizedBox(height: 24),

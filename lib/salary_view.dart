@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:employee_system/global_data.dart'; // ✅ import global token
+import 'package:employee_system/global_data.dart';
 
 class SalaryView extends StatefulWidget {
   const SalaryView({super.key});
@@ -38,7 +38,6 @@ class _SalaryViewState extends State<SalaryView> {
     }
   }
 
-  // ✅ Fetch Salary Slip with Token
   Future<void> fetchSalarySlip() async {
     String pin = _pinController.text.trim();
     String date = _dateController.text.trim();
@@ -89,7 +88,6 @@ class _SalaryViewState extends State<SalaryView> {
     }
   }
 
-  // ✅ Fetch Deductions with Token
   Future<void> fetchDeductions() async {
     String date = _dateController.text.trim();
 
@@ -113,7 +111,7 @@ class _SalaryViewState extends State<SalaryView> {
         url,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer $authToken', // ✅ Token added here too
+          'Authorization': 'Bearer $authToken',
         },
       );
 
@@ -254,7 +252,6 @@ class _SalaryViewState extends State<SalaryView> {
             ),
             const SizedBox(height: 20),
 
-            // Deduction Card
             Card(
               elevation: 6,
               shape: RoundedRectangleBorder(

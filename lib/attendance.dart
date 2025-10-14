@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'global_data.dart'; // contains authToken and epf
+import 'global_data.dart';
 
 class AttendancePage extends StatefulWidget {
   const AttendancePage({super.key});
@@ -17,7 +17,6 @@ class _AttendancePageState extends State<AttendancePage> {
   String? error;
   List<dynamic> attendanceData = [];
 
-  // --- DatePicker method ---
   Future<void> _selectDate(
     BuildContext context,
     TextEditingController controller,
@@ -42,10 +41,8 @@ class _AttendancePageState extends State<AttendancePage> {
     }
   }
 
-  // Helper to add leading zero
   String _twoDigits(int n) => n.toString().padLeft(2, '0');
 
-  // --- Group attendance records by date ---
   Map<String, List<dynamic>> _groupByDate(List<dynamic> data) {
     final Map<String, List<dynamic>> grouped = {};
 
@@ -60,7 +57,6 @@ class _AttendancePageState extends State<AttendancePage> {
     return grouped;
   }
 
-  // --- Fetch attendance data ---
   Future<void> fetchAttendance() async {
     String startDate = _startDateController.text.trim();
     String endDate = _endDateController.text.trim();
@@ -85,7 +81,6 @@ class _AttendancePageState extends State<AttendancePage> {
       attendanceData = [];
     });
 
-    // Build URL for GET
     final url = Uri.parse(
       'http://portal.ci.lk:8070/attendance/AttendanceRange/$startDate/$endDate',
     );
@@ -124,7 +119,6 @@ class _AttendancePageState extends State<AttendancePage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // --- Input Card ---
             Card(
               elevation: 5,
               shape: RoundedRectangleBorder(
@@ -194,14 +188,12 @@ class _AttendancePageState extends State<AttendancePage> {
             ),
             const SizedBox(height: 20),
 
-            // --- Error Message ---
             if (error != null)
               Text(
                 error!,
                 style: const TextStyle(color: Colors.red, fontSize: 16),
               ),
 
-            // --- Grouped Attendance Cards ---
             if (attendanceData.isNotEmpty)
               ..._groupByDate(attendanceData).entries.map((entry) {
                 final date = entry.key;
@@ -219,7 +211,6 @@ class _AttendancePageState extends State<AttendancePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // --- Date Header ---
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -240,7 +231,6 @@ class _AttendancePageState extends State<AttendancePage> {
                         ),
                         const SizedBox(height: 8),
 
-                        // --- Records List ---
                         ...records.map(
                           (record) => Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6.0),
