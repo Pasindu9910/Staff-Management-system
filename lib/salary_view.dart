@@ -13,6 +13,7 @@ class SalaryView extends StatefulWidget {
 class _SalaryViewState extends State<SalaryView> {
   final TextEditingController _pinController = TextEditingController();
   final TextEditingController _dateController = TextEditingController();
+  bool _pinVisible = false;
 
   Map<String, dynamic>? salarySlip;
   List<dynamic> deductions = [];
@@ -166,10 +167,23 @@ class _SalaryViewState extends State<SalaryView> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: _pinController,
-                      decoration: const InputDecoration(
+                      obscureText: !_pinVisible,
+                      decoration: InputDecoration(
                         labelText: "Enter PIN",
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.lock),
+                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.lock),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _pinVisible
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _pinVisible = !_pinVisible;
+                            });
+                          },
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -200,7 +214,7 @@ class _SalaryViewState extends State<SalaryView> {
                                 color: Colors.white,
                               )
                             : const Text(
-                                "Get Salary Slip",
+                                "Check Salary Slip",
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Colors.white,
@@ -246,6 +260,18 @@ class _SalaryViewState extends State<SalaryView> {
                           ),
                         ),
                       ),
+                    const SizedBox(height: 6),
+                    const Center(
+                      child: Text(
+                        "*This detail is for internal reference only and not for official use",
+                        style: TextStyle(
+                          color: Colors.red,
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -287,7 +313,7 @@ class _SalaryViewState extends State<SalaryView> {
                                 color: Colors.white,
                               )
                             : const Text(
-                                "Get Deductions",
+                                "Check Deductions",
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Colors.white,
@@ -323,12 +349,24 @@ class _SalaryViewState extends State<SalaryView> {
                                   Text("Amount: Rs. ${item['amount']}"),
                                   Text("From: ${item['fromDate']}"),
                                   Text("To: ${item['toDate']}"),
+                                  const Center(
+                                    child: Text(
+                                      "*This details are for internal reference only and not for official use",
+                                      style: TextStyle(
+                                        color: Colors.red,
+                                        fontSize: 12,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
                           );
                         }).toList(),
                       ),
+                    const SizedBox(height: 6),
                   ],
                 ),
               ),

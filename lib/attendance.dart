@@ -174,7 +174,7 @@ class _AttendancePageState extends State<AttendancePage> {
                                 color: Colors.white,
                               )
                             : const Text(
-                                "Fetch Attendance",
+                                "Check Attendance",
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Colors.white,
@@ -220,7 +220,7 @@ class _AttendancePageState extends State<AttendancePage> {
                           ),
                           child: Center(
                             child: Text(
-                              "📅 $date",
+                              "🟢 ${date.split(' ')[0]}",
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -268,7 +268,6 @@ class _AttendancePageState extends State<AttendancePage> {
                                       Text(
                                         "Location: ${record['c_location'] ?? 'N/A'}",
                                       ),
-                                      Text("EPF: ${record['epf'] ?? 'N/A'}"),
                                     ],
                                   ),
                                 ),

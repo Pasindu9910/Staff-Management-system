@@ -18,8 +18,8 @@ class _MainMenuState extends State<MainMenu> {
 
   final List<String> _pageTitles = [
     'Dashboard',
-    'Salary View',
     'Attendance',
+    'Salary View',
     'Profile',
   ];
 
@@ -36,79 +36,98 @@ class _MainMenuState extends State<MainMenu> {
 
   List<Widget> get _pages => [
     _buildHomePage(),
-    const SalaryView(),
     const AttendancePage(),
+    const SalaryView(),
     const ProfilePage(),
   ];
 
+  Future<bool> _onWillPop() async {
+    if (_selectedIndex != 0) {
+      // Go back to Dashboard
+      setState(() {
+        _selectedIndex = 0;
+      });
+      _pageController.jumpToPage(0);
+      return false;
+    } else {
+      // Go back to Login Page
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        toolbarHeight: 80,
-        title: Padding(
-          padding: const EdgeInsets.only(top: 15.0),
-          child: Text(
-            _pageTitles[_selectedIndex],
-            style: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12.0, top: 10),
-            child: IconButton(
-              icon: const Icon(
-                Icons.power_settings_new,
-                color: Colors.red,
-                size: 30,
+    return WillPopScope(
+      onWillPop: _onWillPop,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          automaticallyImplyLeading: false,
+          elevation: 0,
+          toolbarHeight: 80,
+          title: Padding(
+            padding: const EdgeInsets.only(top: 15.0),
+            child: Text(
+              _pageTitles[_selectedIndex],
+              style: const TextStyle(
+                color: Colors.black,
+                fontWeight: FontWeight.bold,
               ),
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const LoginPage()),
-                );
-              },
-              tooltip: "Logout",
             ),
           ),
-        ],
-      ),
-
-      body: PageView(
-        controller: _pageController,
-        onPageChanged: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        children: _pages,
-      ),
-
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-        selectedItemColor: const Color(0xFF3B5BF4),
-        unselectedItemColor: Colors.grey,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.receipt_long),
-            label: "Salary",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.access_time),
-            label: "Attendance",
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
-        ],
+          centerTitle: true,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12.0, top: 10),
+              child: IconButton(
+                icon: const Icon(
+                  Icons.power_settings_new,
+                  color: Colors.red,
+                  size: 30,
+                ),
+                onPressed: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                  );
+                },
+                tooltip: "Logout",
+              ),
+            ),
+          ],
+        ),
+        body: PageView(
+          controller: _pageController,
+          onPageChanged: (index) {
+            setState(() {
+              _selectedIndex = index;
+            });
+          },
+          children: _pages,
+        ),
+        bottomNavigationBar: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          currentIndex: _selectedIndex,
+          onTap: _onItemTapped,
+          selectedItemColor: const Color(0xFF3B5BF4),
+          unselectedItemColor: Colors.grey,
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.access_time),
+              label: "Attendance",
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.receipt_long),
+              label: "Salary",
+            ),
+            BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+          ],
+        ),
       ),
     );
   }
@@ -145,7 +164,6 @@ class _MainMenuState extends State<MainMenu> {
             ),
           ),
           const SizedBox(height: 20),
-
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -155,16 +173,16 @@ class _MainMenuState extends State<MainMenu> {
             childAspectRatio: 1.1,
             children: [
               _buildDashboardCard(
-                icon: Icons.receipt_long,
-                title: "Salary View",
-                subtitle: "Access your detailed salary statements.",
+                icon: Icons.check_circle_outline,
+                title: "Check Attendance",
+                subtitle: "View your attendance records and check-ins.",
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(1),
               ),
               _buildDashboardCard(
-                icon: Icons.check_circle_outline,
-                title: "Check Attendance",
-                subtitle: "View your attendance records and check-ins.",
+                icon: Icons.receipt_long,
+                title: "Salary View",
+                subtitle: "Access your detailed salary statements.",
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(2),
               ),

@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^13.0.0
   video_player: ^2.10.0
   image_picker: ^1.1.2
   permission_handler: ^11.3.1

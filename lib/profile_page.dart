@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'global_data.dart';
+import 'notification_service.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -18,7 +19,10 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    fetchProfileData();
+    // Initialize notifications and then fetch profile data
+    NotificationService().init().then((_) {
+      fetchProfileData();
+    });
   }
 
   Future<void> fetchProfileData() async {
@@ -37,6 +41,8 @@ class _ProfilePageState extends State<ProfilePage> {
           employeeData = jsonDecode(response.body);
           isLoading = false;
         });
+        // After data is set, check for birthday
+        _checkAndShowBirthday();
       } else {
         setState(() {
           error = 'Failed to load data (${response.statusCode})';
@@ -48,6 +54,59 @@ class _ProfilePageState extends State<ProfilePage> {
         error = 'Error: $e';
         isLoading = false;
       });
+    }
+  }
+
+  void _checkAndShowBirthday() {
+    try {
+      final dobRaw = employeeData?['dateOfBirth'];
+      if (dobRaw == null) return;
+
+      DateTime? dob;
+      // Try common formats: ISO 8601 or dd/MM/yyyy or yyyy-MM-dd
+      if (dobRaw is String) {
+        // Try ISO parse first
+        try {
+          dob = DateTime.parse(dobRaw);
+        } catch (_) {
+          // Try common day/month/year with slashes
+          final parts = dobRaw.split(RegExp(r'[\/-]'));
+          if (parts.length == 3) {
+            // Guess order: if first part length == 4 then yyyy-mm-dd
+            if (parts[0].length == 4) {
+              final y = int.tryParse(parts[0]);
+              final m = int.tryParse(parts[1]);
+              final d = int.tryParse(parts[2]);
+              if (y != null && m != null && d != null) dob = DateTime(y, m, d);
+            } else {
+              final d = int.tryParse(parts[0]);
+              final m = int.tryParse(parts[1]);
+              final y = int.tryParse(parts[2]);
+              if (y != null && m != null && d != null) dob = DateTime(y, m, d);
+            }
+          }
+        }
+      } else if (dobRaw is int) {
+        // Maybe epoch millis
+        dob = DateTime.fromMillisecondsSinceEpoch(dobRaw);
+      }
+
+      if (dob == null) return;
+
+      final now = DateTime.now();
+      if (dob.month == now.month && dob.day == now.day) {
+        final name =
+            '${employeeData?['firstName'] ?? ''} ${employeeData?['surname'] ?? ''}'
+                .trim();
+        const message =
+            'May your birthday be as wonderful as you are! (੭ˊᵕˋ)੭🎂';
+        NotificationService().showBirthdayNotification(
+          name: name,
+          message: message,
+        );
+      }
+    } catch (e) {
+      // ignore parsing errors
     }
   }
 
