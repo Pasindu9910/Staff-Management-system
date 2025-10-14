@@ -231,8 +231,19 @@ class _AttendancePageState extends State<AttendancePage> {
                         ),
                         const SizedBox(height: 8),
 
-                        ...records.map(
-                          (record) => Padding(
+                        ...records.asMap().entries.map((entry) {
+                          final idx = entry.key;
+                          final record = entry.value;
+                          String label;
+                          if (idx == 0) {
+                            label = 'In time';
+                          } else if (idx == 1) {
+                            label = 'Out time';
+                          } else {
+                            label = 'Time';
+                          }
+
+                          return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6.0),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,7 +260,7 @@ class _AttendancePageState extends State<AttendancePage> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        "Time: ${record['c_time'] ?? 'N/A'}",
+                                        "$label: ${record['c_time'] ?? 'N/A'}",
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -263,8 +274,8 @@ class _AttendancePageState extends State<AttendancePage> {
                                 ),
                               ],
                             ),
-                          ),
-                        ),
+                          );
+                        }),
                       ],
                     ),
                   ),
