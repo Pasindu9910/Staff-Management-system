@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
+import 'package:employee_system/b_main_menu.dart';
 import 'package:employee_system/global_data.dart';
-import 'package:employee_system/main_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:http/http.dart' as http;
@@ -87,7 +87,7 @@ class _LoginPageState extends State<LoginPage> {
         if (context.mounted) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const MainMenu()),
+            MaterialPageRoute(builder: (context) => const MainMenu1()),
           );
         }
       } else {
