@@ -1,3 +1,4 @@
+import 'package:employee_system/login.dart';
 import 'package:employee_system/main_menu.dart';
 import 'package:employee_system/student_portal.dart';
 import 'package:flutter/material.dart';
@@ -7,55 +8,66 @@ class MainMenu1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFDF9FF),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          "Dashboard",
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Icon(Icons.power_settings_new, color: Colors.redAccent),
+    return WillPopScope(
+      onWillPop: () async {
+        // Override system back button
+        Navigator.of(
+          context,
+        ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage()));
+        return false; // prevent default pop
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFDF9FF),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          title: const Text(
+            "Dashboard",
+            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Main Menu",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.black),
+            onPressed: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+              );
+            },
+          ),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Main Menu",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
 
-            // vertically aligned cards
-            _buildMenuCard(
-              icon: Icons.people_alt_rounded,
-              title: "Staff Information",
-              description: "View and manage staff details.",
-              color: Colors.blue,
-              onTap: () {
-                _navigateWithSlide(context, const MainMenu());
-              },
-            ),
-            const SizedBox(height: 16),
-            _buildMenuCard(
-              icon: Icons.menu_book_rounded,
-              title: "Study Portal",
-              description: "Access study materials and guides.",
-              color: Colors.deepPurple,
-              onTap: () {
-                _navigateWithSlide(context, const StudyPortalPage());
-              },
-            ),
-          ],
+              // vertically aligned cards
+              _buildMenuCard(
+                icon: Icons.people_alt_rounded,
+                title: "Staff Information",
+                description: "View and manage staff details.",
+                color: Colors.blue,
+                onTap: () {
+                  _navigateWithSlide(context, const MainMenu());
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                icon: Icons.menu_book_rounded,
+                title: "Study Portal",
+                description: "Access study materials and guides.",
+                color: Colors.deepPurple,
+                onTap: () {
+                  _navigateWithSlide(context, const StudyPortalPage());
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -136,19 +148,6 @@ class MainMenu1 extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-}
-
-// Example destination pages
-class StaffInformationPage extends StatelessWidget {
-  const StaffInformationPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Staff Information")),
-      body: const Center(child: Text("Staff Information Page")),
     );
   }
 }
