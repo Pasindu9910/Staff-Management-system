@@ -1,5 +1,6 @@
 import 'package:employee_system/login.dart';
 import 'package:employee_system/main_menu.dart';
+import 'package:employee_system/qrreader.dart';
 import 'package:employee_system/student_portal.dart';
 import 'package:flutter/material.dart';
 
@@ -22,10 +23,8 @@ class MainMenu1 extends StatelessWidget {
           backgroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
-          title: const Text(
-            "Dashboard",
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-          ),
+          automaticallyImplyLeading: false,
+
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.black),
             onPressed: () {
@@ -49,7 +48,7 @@ class MainMenu1 extends StatelessWidget {
               // vertically aligned cards
               _buildMenuCard(
                 icon: Icons.people_alt_rounded,
-                title: "Staff Information",
+                title: "Personal Information",
                 description: "View and manage staff details.",
                 color: Colors.blue,
                 onTap: () {
@@ -59,11 +58,21 @@ class MainMenu1 extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 icon: Icons.menu_book_rounded,
-                title: "Study Portal",
+                title: "Video Portal",
                 description: "Access study materials and guides.",
                 color: Colors.deepPurple,
                 onTap: () {
                   _navigateWithSlide(context, const StudyPortalPage());
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                icon: Icons.qr_code_2_rounded,
+                title: "QR Reader",
+                description: "Scan QR codes easily.",
+                color: Colors.green,
+                onTap: () {
+                  _navigateWithSlide(context, const QRReaderPage());
                 },
               ),
             ],
