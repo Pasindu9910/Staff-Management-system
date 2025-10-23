@@ -84,7 +84,6 @@ class _LoginPageState extends State<LoginPage> {
         authToken = data["token"];
         epf = data["epf"];
         username = data["username"];
-        debugPrint("Token: $authToken");
 
         await _requestOtp(); // Step 2: request OTP after login
       } else {
@@ -123,9 +122,6 @@ class _LoginPageState extends State<LoginPage> {
           "Authorization": "Bearer $authToken",
         },
       );
-
-      debugPrint("OTP Response Code: ${otpResponse.statusCode}");
-      debugPrint("OTP Response Body: ${otpResponse.body}");
 
       if (otpResponse.statusCode == 200) {
         _showOtpDialog();

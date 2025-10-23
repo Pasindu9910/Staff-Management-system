@@ -68,8 +68,8 @@ class MainMenu1 extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 icon: Icons.qr_code_2_rounded,
-                title: "QR Reader",
-                description: "Scan QR codes easily.",
+                title: "Attendance Marker",
+                description: "Scan QR code easily to notify your attendance.",
                 color: Colors.green,
                 onTap: () {
                   _navigateWithSlide(context, const QRReaderPage());
