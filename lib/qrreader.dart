@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart'; // Add this dependency in pubspec.yaml
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class QRReaderPage extends StatelessWidget {
   const QRReaderPage({super.key});

@@ -17,6 +17,7 @@ class _LoginPageState extends State<LoginPage> {
   late VideoPlayerController _controller;
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _otpController = TextEditingController();
 
   bool _isLoading = false;
 
@@ -40,6 +41,7 @@ class _LoginPageState extends State<LoginPage> {
     _controller.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -84,12 +86,7 @@ class _LoginPageState extends State<LoginPage> {
         username = data["username"];
         debugPrint("Token: $authToken");
 
-        if (context.mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MainMenu1()),
-          );
-        }
+        await _requestOtp(); // Step 2: request OTP after login
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -109,6 +106,189 @@ class _LoginPageState extends State<LoginPage> {
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _requestOtp() async {
+    final otpUrl = Uri.parse("http://portal.ci.lk:8070/otp/sms");
+
+    try {
+      debugPrint("Requesting OTP with token: $authToken");
+
+      // 🔹 Use GET instead of POST
+      final otpResponse = await http.get(
+        otpUrl,
+        headers: {
+          "Accept": "application/json",
+          "Authorization": "Bearer $authToken",
+        },
+      );
+
+      debugPrint("OTP Response Code: ${otpResponse.statusCode}");
+      debugPrint("OTP Response Body: ${otpResponse.body}");
+
+      if (otpResponse.statusCode == 200) {
+        _showOtpDialog();
+      } else if (otpResponse.statusCode == 401) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Unauthorized. Invalid token.")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Failed to request OTP. Server responded: ${otpResponse.statusCode}\n${otpResponse.body}",
+            ),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("OTP Request Error: $e")));
+    }
+  }
+
+  void _showOtpDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          backgroundColor: Colors.white.withOpacity(0.95),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  "OTP VERIFICATION",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "Enter the OTP sent to your registered mobile number.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+                const SizedBox(height: 24),
+
+                // Styled OTP Input (same as login)
+                TextField(
+                  controller: _otpController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.lock_outline),
+                    hintText: "Enter OTP",
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.redAccent,
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _otpController.clear();
+                      },
+                      child: const Text(
+                        "Cancel",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B5BF4),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      onPressed: () {
+                        final otp = _otpController.text.trim();
+                        Navigator.pop(context);
+                        _verifyOtp(otp);
+                      },
+                      child: const Text(
+                        "Verify OTP",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _verifyOtp(String otp) async {
+    if (otp.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Please enter OTP.")));
+      return;
+    }
+
+    final checkUrl = Uri.parse("http://portal.ci.lk:8070/otp/checkOtp/$otp");
+
+    try {
+      final verifyResponse = await http.get(
+        checkUrl,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $authToken",
+        },
+      );
+
+      if (verifyResponse.statusCode == 200) {
+        final verifyData = jsonDecode(verifyResponse.body);
+
+        if (verifyData["otpStatus"] == "true") {
+          if (context.mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const MainMenu1()),
+            );
+          }
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Invalid OTP. Please try again.")),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("OTP verification failed.")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("OTP Error: $e")));
     }
   }
 
