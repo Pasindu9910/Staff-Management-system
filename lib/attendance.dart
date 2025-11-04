@@ -13,10 +13,16 @@ class AttendancePage extends StatefulWidget {
 class _AttendancePageState extends State<AttendancePage> {
   final TextEditingController _startDateController = TextEditingController();
   final TextEditingController _endDateController = TextEditingController();
+  final TextEditingController _leaveDateController = TextEditingController();
+
   bool isLoading = false;
+  bool isLeaveLoading = false;
   String? error;
+  String? leaveError;
+  String? leaveResult;
   List<dynamic> attendanceData = [];
 
+  /// DATE PICKER
   Future<void> _selectDate(
     BuildContext context,
     TextEditingController controller,
@@ -57,6 +63,7 @@ class _AttendancePageState extends State<AttendancePage> {
     return grouped;
   }
 
+  /// FETCH ATTENDANCE
   Future<void> fetchAttendance() async {
     String startDate = _startDateController.text.trim();
     String endDate = _endDateController.text.trim();
@@ -111,6 +118,88 @@ class _AttendancePageState extends State<AttendancePage> {
     }
   }
 
+  /// FETCH LEAVE COUNT
+  Future<void> fetchLeaveCount() async {
+    String date = _leaveDateController.text.trim();
+
+    if (date.isEmpty) {
+      setState(() {
+        leaveError = "Please select a date.";
+      });
+      return;
+    }
+
+    setState(() {
+      isLeaveLoading = true;
+      leaveError = null;
+      leaveResult = null;
+    });
+
+    final url = Uri.parse(
+      'http://portal.ci.lk:8070/api/attendance/shortleave?enddate=$date',
+    );
+
+    try {
+      final response = await http.get(
+        url,
+        headers: {'Authorization': 'Bearer $authToken'},
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          leaveResult = jsonEncode(data);
+          isLeaveLoading = false;
+        });
+      } else {
+        setState(() {
+          leaveError = "Failed to fetch leave count (${response.statusCode})";
+          isLeaveLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        leaveError = "Error: $e";
+        isLeaveLoading = false;
+      });
+    }
+  }
+
+  Widget _buildInfoRow(IconData icon, Color color, String title, String value) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: TextStyle(fontSize: 16, color: Colors.grey[800]),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,6 +208,7 @@ class _AttendancePageState extends State<AttendancePage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            /// ------------------ ATTENDANCE CARD ------------------
             Card(
               elevation: 5,
               shape: RoundedRectangleBorder(
@@ -230,18 +320,12 @@ class _AttendancePageState extends State<AttendancePage> {
                           ),
                         ),
                         const SizedBox(height: 8),
-
                         ...records.asMap().entries.map((entry) {
                           final idx = entry.key;
                           final record = entry.value;
-                          String label;
-                          if (idx == 0) {
-                            label = 'In time';
-                          } else if (idx == 1) {
-                            label = 'Out time';
-                          } else {
-                            label = 'Time';
-                          }
+                          String label = idx == 0
+                              ? 'In time'
+                              : (idx == 1 ? 'Out time' : 'Time');
 
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6.0),
@@ -280,6 +364,168 @@ class _AttendancePageState extends State<AttendancePage> {
                   ),
                 );
               }),
+
+            const SizedBox(height: 30),
+
+            /// ------------------ LEAVE COUNT CARD ------------------
+            Card(
+              elevation: 5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    const Text(
+                      "Check Leave Count",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _leaveDateController,
+                      readOnly: true,
+                      decoration: const InputDecoration(
+                        labelText: "Select Date (yyyy-mm-dd)",
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.date_range),
+                      ),
+                      onTap: () => _selectDate(context, _leaveDateController),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: isLeaveLoading ? null : fetchLeaveCount,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: isLeaveLoading
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                "Check Leave Count",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            if (leaveError != null)
+              Text(
+                leaveError!,
+                style: const TextStyle(color: Colors.red, fontSize: 16),
+              ),
+
+            if (leaveResult != null)
+              Builder(
+                builder: (_) {
+                  dynamic data;
+                  try {
+                    data = jsonDecode(leaveResult!);
+                  } catch (_) {
+                    return Card(
+                      color: Colors.red[50],
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Text(
+                          "Invalid response format",
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (data is Map && data.isNotEmpty) {
+                    final month = data['month'] ?? 'N/A';
+                    final totalHours =
+                        data['total_apply_shortleave_hours']?.toString() ??
+                        'N/A';
+                    final remainingHours =
+                        data['remaining_hours']?.toString() ?? 'N/A';
+
+                    return Card(
+                      elevation: 5,
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "📋 Leave Summary",
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const Divider(thickness: 1.2, color: Colors.green),
+                            const SizedBox(height: 10),
+
+                            _buildInfoRow(
+                              Icons.calendar_today,
+                              Colors.blueAccent,
+                              "Month",
+                              month,
+                            ),
+                            const SizedBox(height: 10),
+                            _buildInfoRow(
+                              Icons.access_time,
+                              Colors.orangeAccent,
+                              "Total Short Leave Hours",
+                              totalHours,
+                            ),
+                            const SizedBox(height: 10),
+                            _buildInfoRow(
+                              Icons.timelapse,
+                              Colors.purpleAccent,
+                              "Remaining Hours",
+                              remainingHours,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  } else {
+                    return Card(
+                      color: Colors.yellow[50],
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Text(
+                          "No leave records found for the selected date.",
+                          style: TextStyle(fontSize: 16, color: Colors.orange),
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
           ],
         ),
       ),

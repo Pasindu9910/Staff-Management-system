@@ -65,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
       _isLoading = true;
     });
 
-    final url = Uri.parse("http://portal.ci.lk:8070/auth/login");
+    final url = Uri.parse("http://portal.ci.lk:8070/auth/gen/login");
 
     try {
       final response = await http

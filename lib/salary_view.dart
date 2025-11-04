@@ -41,14 +41,19 @@ class _SalaryViewState extends State<SalaryView> {
 
   Future<void> fetchSalarySlip() async {
     String pin = _pinController.text.trim();
-    String date = _dateController.text.trim();
+    String selectedDate = _dateController.text.trim();
 
-    if (pin.isEmpty || date.isEmpty) {
+    if (pin.isEmpty || selectedDate.isEmpty) {
       setState(() {
         errorSlip = "Please enter both PIN and Date";
       });
       return;
     }
+
+    // 👇 Replace only the day with '10'
+    DateTime parsedDate = DateTime.parse(selectedDate);
+    String date =
+        "${parsedDate.year}-${parsedDate.month.toString().padLeft(2, '0')}-10";
 
     setState(() {
       isLoadingSlip = true;
@@ -65,16 +70,25 @@ class _SalaryViewState extends State<SalaryView> {
         url,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer $authToken', // ✅ Token added here
+          'Authorization': 'Bearer $authToken',
         },
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        setState(() {
-          salarySlip = data;
-          isLoadingSlip = false;
-        });
+        final body = response.body.trim();
+
+        if (body.startsWith('{') || body.startsWith('[')) {
+          final data = jsonDecode(body);
+          setState(() {
+            salarySlip = data;
+            isLoadingSlip = false;
+          });
+        } else {
+          setState(() {
+            errorSlip = "Invalid response format from server.";
+            isLoadingSlip = false;
+          });
+        }
       } else {
         setState(() {
           errorSlip = "Failed to fetch salary slip (${response.statusCode})";
