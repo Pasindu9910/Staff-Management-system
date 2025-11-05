@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:geolocator/geolocator.dart'; // 📌 Import geolocator
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
+import 'global_data.dart' as GlobalData;
 
 class QRReaderPage extends StatefulWidget {
   const QRReaderPage({super.key});
@@ -10,115 +14,167 @@ class QRReaderPage extends StatefulWidget {
 }
 
 class _QRReaderPageState extends State<QRReaderPage> {
-  // State to track if mock location is detected
-  bool isMockLocationDetected = false;
+  bool _isScanned = false;
+  bool _isSending = false;
+  bool _showSuccess = false;
+  bool _showOutOfRange = false; // ❌ Out of allowed radius message
 
   @override
   void initState() {
     super.initState();
-    // Start checking for mock location when the widget is created
-    _checkForMockLocation();
+    _requestLocationPermission();
   }
 
-  // 🔎 Function to check for GPS Spoofing / Mock Location
-  Future<void> _checkForMockLocation() async {
-    bool serviceEnabled;
-    LocationPermission permission;
+  Future<void> _requestLocationPermission() async {
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+  }
 
-    // Check location service
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      // Location services are not enabled. Handle appropriately.
+  Future<void> _handleQRCode(String qrData) async {
+    if (_isScanned) return;
+    setState(() => _isScanned = true);
+
+    setState(() => _isSending = true);
+
+    // Decode QR JSON
+    Map<String, dynamic> qrMap;
+    try {
+      qrMap = jsonDecode(qrData);
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Invalid QR Code ❌")));
+      setState(() => _isSending = false);
       return;
     }
 
-    // Check location permissions
-    permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        // Permissions denied. Handle appropriately.
-        return;
-      }
-    }
+    // Extract data from QR
+    String branch = qrMap["branch"] ?? "Unknown";
+    double qrLat = qrMap["latitude"]?.toDouble() ?? 0.0;
+    double qrLng = qrMap["longitude"]?.toDouble() ?? 0.0;
 
-    // Attempt to get the current position
-    try {
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.bestForNavigation,
-      );
+    // Get EPF from global data
+    String? epf = GlobalData.epf;
 
-      // 🛑 The crucial check for Mock Locations (Android only)
-      if (position.isMocked) {
-        if (mounted) {
-          setState(() {
-            isMockLocationDetected = true;
-          });
-          _showProhibitedSoftwareMessage();
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            isMockLocationDetected = false;
-          });
-        }
-      }
-    } catch (e) {
-      // Handle errors during location retrieval
-      print("Error getting location: $e");
-    }
-  }
-
-  // 🚫 Function to display the required message
-  void _showProhibitedSoftwareMessage() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "⚠️ You are using prohibited software (Mock Location enabled). Please close it to proceed.",
-        ),
-        duration: Duration(seconds: 10), // Give the user time to read
-        backgroundColor: Colors.red,
-      ),
+    // Get current location
+    Position userPos = await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
     );
+
+    double userLat = userPos.latitude;
+    double userLng = userPos.longitude;
+
+    // ✅ Calculate distance in meters
+    double distance = Geolocator.distanceBetween(
+      qrLat,
+      qrLng,
+      userLat,
+      userLng,
+    );
+
+    // ✅ Check distance condition (50 meters)
+    if (distance > 50) {
+      // Out of allowed location radius ❌
+      setState(() {
+        _isSending = false;
+        _showOutOfRange = true;
+      });
+
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+
+    // ✅ If within required distance → send to API
+    try {
+      await http.post(
+        Uri.parse("http://portal.ci.lk:9050/emp/v1/savelog"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "epf": epf,
+          "branch": branch,
+          "latitude": userLat,
+          "longitude": userLng,
+        }),
+      );
+    } catch (_) {}
+
+    setState(() {
+      _isSending = false;
+      _showSuccess = true;
+    });
+
+    await Future.delayed(const Duration(seconds: 2));
+    if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("QR Reader")),
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: const Text("QR Scanner"),
+        backgroundColor: Colors.black,
+      ),
       body: Stack(
         children: [
-          // 1. The Mobile Scanner
           MobileScanner(
-            onDetect: (BarcodeCapture capture) {
-              // Only process the QR code if no mock location is detected
-              if (isMockLocationDetected) {
-                _showProhibitedSoftwareMessage(); // Re-show the message
-                return;
-              }
-
-              final List<Barcode> barcodes = capture.barcodes;
-              if (barcodes.isNotEmpty) {
-                final code = barcodes.first.rawValue ?? "";
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text("QR Code: $code")));
-              }
+            onDetect: (capture) {
+              final code = capture.barcodes.first.rawValue;
+              if (code != null) _handleQRCode(code);
             },
           ),
 
-          // 2. Optional: Overlay to block scanning if spoofing is active
-          if (isMockLocationDetected)
+          // ⏳ Loading Overlay
+          if (_isSending)
             Container(
-              color: Colors.black54, // Dim the scanner view
-              alignment: Alignment.center,
-              child: const Text(
-                "Scanning Blocked\nProhibited Software Detected",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              color: Colors.black54,
+              child: const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+            ),
+
+          // ✅ Success Card
+          if (_showSuccess)
+            Center(
+              child: Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                elevation: 12,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 25, horizontal: 30),
+                  child: Text(
+                    "✅ Your attendance has been submitted",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ),
+
+          // ❌ Out of Range Card
+          if (_showOutOfRange)
+            Center(
+              child: Card(
+                color: Colors.red.shade600,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                elevation: 12,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 25, horizontal: 30),
+                  child: Text(
+                    "⚠️ You are not in the required premises.\nAttendance cannot be registered.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ),
