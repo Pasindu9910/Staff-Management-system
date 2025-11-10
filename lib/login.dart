@@ -113,8 +113,6 @@ class _LoginPageState extends State<LoginPage> {
     final otpUrl = Uri.parse("http://portal.ci.lk:8070/otp/sms");
 
     try {
-      debugPrint("Requesting OTP with token: $authToken");
-
       final otpResponse = await http.get(
         otpUrl,
         headers: {
@@ -248,35 +246,24 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _checkDeviceIDAndProceed() async {
     try {
       String deviceID = await _getDeviceId();
-      debugPrint("Device ID: $deviceID");
-      debugPrint("EPF: $epf");
 
       // First check if device exists
       final checkUrl = Uri.parse(
         "http://portal.ci.lk:9050/emp/v2/getBymac/${Uri.encodeComponent(epf.toString())}",
       );
-      debugPrint("Checking MAC data for EPF...");
-      debugPrint("Request URL: $checkUrl");
 
       final response = await http.get(
         checkUrl,
         headers: {"Accept": "application/json"},
       );
 
-      debugPrint("Check Response Status: ${response.statusCode}");
-      debugPrint("Check Response Body: ${response.body}");
-
       if (response.statusCode == 200) {
         List data = jsonDecode(response.body);
-        debugPrint("Parsed data: $data");
 
         // First time login → save device
         if (data.isEmpty) {
-          debugPrint("No existing device found, saving new device...");
-
           // Use POST method with JSON body for saving
           final saveUrl = Uri.parse("http://portal.ci.lk:9050/emp/v2/savelog");
-          debugPrint("Save URL: $saveUrl");
 
           final saveResponse = await http.post(
             saveUrl,
@@ -286,9 +273,6 @@ class _LoginPageState extends State<LoginPage> {
             },
             body: jsonEncode({"epf": epf.toString(), "mac": deviceID}),
           );
-
-          debugPrint("Save Response Status: ${saveResponse.statusCode}");
-          debugPrint("Save Response Body: ${saveResponse.body}");
 
           if (saveResponse.statusCode == 200) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -313,10 +297,6 @@ class _LoginPageState extends State<LoginPage> {
           // Device exists, check if it matches
           String savedID = data[0]["mac"].toString().trim().toLowerCase();
           String currentDeviceID = deviceID.trim().toLowerCase();
-
-          debugPrint(
-            "Comparing devices - Saved: $savedID, Current: $currentDeviceID",
-          );
 
           if (savedID == currentDeviceID) {
             return _goToMain();
@@ -343,7 +323,6 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } catch (e) {
-      debugPrint("Device Check Error: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Error checking device: $e"),

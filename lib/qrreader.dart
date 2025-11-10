@@ -93,7 +93,7 @@ class _QRReaderPageState extends State<QRReaderPage> {
         Uri.parse("http://portal.ci.lk:9050/emp/v1/savelog"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "epf": epf,
+          "epf": "80$epf",
           "branch": branch,
           "latitude": userLat,
           "longitude": userLng,
