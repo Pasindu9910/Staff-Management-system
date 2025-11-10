@@ -5,6 +5,7 @@ import 'package:employee_system/global_data.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:http/http.dart' as http;
+import 'package:device_info_plus/device_info_plus.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -85,7 +86,7 @@ class _LoginPageState extends State<LoginPage> {
         epf = data["epf"];
         username = data["username"];
 
-        await _requestOtp(); // Step 2: request OTP after login
+        await _requestOtp();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -114,7 +115,6 @@ class _LoginPageState extends State<LoginPage> {
     try {
       debugPrint("Requesting OTP with token: $authToken");
 
-      // 🔹 Use GET instead of POST
       final otpResponse = await http.get(
         otpUrl,
         headers: {
@@ -125,17 +125,10 @@ class _LoginPageState extends State<LoginPage> {
 
       if (otpResponse.statusCode == 200) {
         _showOtpDialog();
-      } else if (otpResponse.statusCode == 401) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Unauthorized. Invalid token.")),
-        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              "Failed to request OTP. Server responded: ${otpResponse.statusCode}\n${otpResponse.body}",
-            ),
-            duration: const Duration(seconds: 5),
+            content: Text("Failed to request OTP: ${otpResponse.statusCode}"),
           ),
         );
       }
@@ -172,14 +165,6 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  "Enter the OTP sent to your registered mobile number.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.black54),
-                ),
-                const SizedBox(height: 24),
-
-                // Styled OTP Input (same as login)
                 TextField(
                   controller: _otpController,
                   keyboardType: TextInputType.number,
@@ -190,47 +175,23 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.redAccent,
-                      ),
                       onPressed: () {
                         Navigator.pop(context);
                         _otpController.clear();
                       },
-                      child: const Text(
-                        "Cancel",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      child: const Text("Cancel"),
                     ),
                     ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF3B5BF4),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
                       onPressed: () {
                         final otp = _otpController.text.trim();
                         Navigator.pop(context);
                         _verifyOtp(otp);
                       },
-                      child: const Text(
-                        "Verify OTP",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: const Text("Verify OTP"),
                     ),
                   ],
                 ),
@@ -255,37 +216,148 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final verifyResponse = await http.get(
         checkUrl,
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer $authToken",
-        },
+        headers: {"Authorization": "Bearer $authToken"},
       );
 
       if (verifyResponse.statusCode == 200) {
         final verifyData = jsonDecode(verifyResponse.body);
 
         if (verifyData["otpStatus"] == "true") {
-          if (context.mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const MainMenu1()),
-            );
-          }
+          await _checkDeviceIDAndProceed();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Invalid OTP. Please try again.")),
           );
         }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("OTP verification failed.")),
-        );
       }
     } catch (e) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text("OTP Error: $e")));
     }
+  }
+
+  // ✅ Get Unique Device ID (Replaces MAC)
+  Future<String> _getDeviceId() async {
+    final deviceInfo = DeviceInfoPlugin();
+    final androidInfo = await deviceInfo.androidInfo;
+    return androidInfo.id; // Unique device identifier
+  }
+
+  // ✅ Device ID Check + Save Logic
+  Future<void> _checkDeviceIDAndProceed() async {
+    try {
+      String deviceID = await _getDeviceId();
+      debugPrint("Device ID: $deviceID");
+      debugPrint("EPF: $epf");
+
+      // First check if device exists
+      final checkUrl = Uri.parse(
+        "http://portal.ci.lk:9050/emp/v2/getBymac/${Uri.encodeComponent(epf.toString())}",
+      );
+      debugPrint("Checking MAC data for EPF...");
+      debugPrint("Request URL: $checkUrl");
+
+      final response = await http.get(
+        checkUrl,
+        headers: {"Accept": "application/json"},
+      );
+
+      debugPrint("Check Response Status: ${response.statusCode}");
+      debugPrint("Check Response Body: ${response.body}");
+
+      if (response.statusCode == 200) {
+        List data = jsonDecode(response.body);
+        debugPrint("Parsed data: $data");
+
+        // First time login → save device
+        if (data.isEmpty) {
+          debugPrint("No existing device found, saving new device...");
+
+          // Use POST method with JSON body for saving
+          final saveUrl = Uri.parse("http://portal.ci.lk:9050/emp/v2/savelog");
+          debugPrint("Save URL: $saveUrl");
+
+          final saveResponse = await http.post(
+            saveUrl,
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+            },
+            body: jsonEncode({"epf": epf.toString(), "mac": deviceID}),
+          );
+
+          debugPrint("Save Response Status: ${saveResponse.statusCode}");
+          debugPrint("Save Response Body: ${saveResponse.body}");
+
+          if (saveResponse.statusCode == 200) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text("Device registered successfully."),
+                duration: Duration(seconds: 2),
+              ),
+            );
+            return _goToMain();
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  "Failed to register device (${saveResponse.statusCode}). Please try again or contact administrator.",
+                ),
+                duration: const Duration(seconds: 5),
+              ),
+            );
+            return;
+          }
+        } else {
+          // Device exists, check if it matches
+          String savedID = data[0]["mac"].toString().trim().toLowerCase();
+          String currentDeviceID = deviceID.trim().toLowerCase();
+
+          debugPrint(
+            "Comparing devices - Saved: $savedID, Current: $currentDeviceID",
+          );
+
+          if (savedID == currentDeviceID) {
+            return _goToMain();
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                duration: const Duration(seconds: 5),
+                content: Text(
+                  "⚠ Login blocked!\nThis account is registered to a different device. Please use the registered device or contact administrator.",
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
+            );
+          }
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Failed to check device (${response.statusCode}). Please try again.",
+            ),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint("Device Check Error: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Error checking device: $e"),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
+  }
+
+  void _goToMain() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const MainMenu1()),
+    );
   }
 
   @override
@@ -311,18 +383,9 @@ class _LoginPageState extends State<LoginPage> {
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(0.9),
                 borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
                     "LOG IN TO YOUR ACCOUNT",
@@ -330,7 +393,6 @@ class _LoginPageState extends State<LoginPage> {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 24),
-
                   TextField(
                     controller: _usernameController,
                     decoration: InputDecoration(
@@ -341,7 +403,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-
                   TextField(
                     controller: _passwordController,
                     obscureText: true,
@@ -353,26 +414,28 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3B5BF4),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
+                  SizedBox(
+                    width: double.infinity, // Full width button
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _login,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B5BF4),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                       ),
-                    ),
-                    child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            "Log In",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                      child: _isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              "Log In",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                 ],
               ),
