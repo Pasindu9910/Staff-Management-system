@@ -7,15 +7,39 @@ import 'package:flutter/material.dart';
 class MainMenu1 extends StatelessWidget {
   const MainMenu1({super.key});
 
+  Future<bool> _showLogoutDialog(BuildContext context) async {
+    return await showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text("Confirm Logout"),
+            content: const Text("Do you need to log out of the app?"),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false), // stay
+                child: const Text("No"),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(true), // confirm logout
+                child: const Text("Yes"),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        // Override system back button
-        Navigator.of(
-          context,
-        ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage()));
-        return false; // prevent default pop
+        bool shouldLogout = await _showLogoutDialog(context);
+        if (shouldLogout) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const LoginPage()),
+          );
+        }
+        return false; // prevent auto pop
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFFDF9FF),
@@ -24,13 +48,15 @@ class MainMenu1 extends StatelessWidget {
           elevation: 0,
           centerTitle: true,
           automaticallyImplyLeading: false,
-
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginPage()),
-              );
+            onPressed: () async {
+              bool shouldLogout = await _showLogoutDialog(context);
+              if (shouldLogout) {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              }
             },
           ),
         ),
@@ -45,7 +71,6 @@ class MainMenu1 extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // vertically aligned cards
               _buildMenuCard(
                 icon: Icons.people_alt_rounded,
                 title: "Personal Information",
@@ -138,14 +163,13 @@ class MainMenu1 extends StatelessWidget {
     );
   }
 
-  /// smooth slide animation navigation
   void _navigateWithSlide(BuildContext context, Widget page) {
     Navigator.of(context).push(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
         pageBuilder: (context, animation, secondaryAnimation) => page,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0); // slide from right
+          const begin = Offset(1.0, 0.0);
           const end = Offset.zero;
           final tween = Tween(
             begin: begin,

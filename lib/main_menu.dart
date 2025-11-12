@@ -101,10 +101,12 @@ class _MainMenuState extends State<MainMenu> {
 
   Future<bool> _onWillPop() async {
     if (_selectedIndex != 0) {
+      // If not on Home, go to Home first
       setState(() => _selectedIndex = 0);
       _pageController.jumpToPage(0);
       return false;
     } else {
+      // If already on Home, go back to previous screen
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainMenu1()),
@@ -120,6 +122,28 @@ class _MainMenuState extends State<MainMenu> {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Colors.white,
+          // add a manual leading back button to navigate to MainMenu1
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 8.0, top: 10.0),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.black, size: 28),
+              onPressed: () async {
+                if (_selectedIndex != 0) {
+                  // Go to Home first
+                  setState(() => _selectedIndex = 0);
+                  _pageController.jumpToPage(0);
+                } else {
+                  // Already on Home → Go back to MainMenu1
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (context) => const MainMenu1()),
+                  );
+                }
+              },
+              tooltip: 'Back',
+            ),
+          ),
+
           automaticallyImplyLeading: false,
           elevation: 0,
           toolbarHeight: 80,

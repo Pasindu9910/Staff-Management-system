@@ -13,7 +13,6 @@ class AttendancePage extends StatefulWidget {
 class _AttendancePageState extends State<AttendancePage> {
   final TextEditingController _startDateController = TextEditingController();
   final TextEditingController _endDateController = TextEditingController();
-  final TextEditingController _leaveDateController = TextEditingController();
 
   bool isLoading = false;
   bool isLeaveLoading = false;
@@ -119,15 +118,12 @@ class _AttendancePageState extends State<AttendancePage> {
   }
 
   /// FETCH LEAVE COUNT
+  /// FETCH LEAVE COUNT
   Future<void> fetchLeaveCount() async {
-    String date = _leaveDateController.text.trim();
-
-    if (date.isEmpty) {
-      setState(() {
-        leaveError = "Please select a date.";
-      });
-      return;
-    }
+    // Get current date in yyyy-MM-dd format
+    DateTime now = DateTime.now();
+    String date =
+        "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
 
     setState(() {
       isLeaveLoading = true;
@@ -368,6 +364,7 @@ class _AttendancePageState extends State<AttendancePage> {
             const SizedBox(height: 30),
 
             /// ------------------ LEAVE COUNT CARD ------------------
+            /// ------------------ LEAVE COUNT CARD ------------------
             Card(
               elevation: 5,
               shape: RoundedRectangleBorder(
@@ -378,22 +375,16 @@ class _AttendancePageState extends State<AttendancePage> {
                 child: Column(
                   children: [
                     const Text(
-                      "Check Leave Count",
+                      "Check Leave Count (Auto Date)",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _leaveDateController,
-                      readOnly: true,
-                      decoration: const InputDecoration(
-                        labelText: "Select Date (yyyy-mm-dd)",
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.date_range),
-                      ),
-                      onTap: () => _selectDate(context, _leaveDateController),
+                    const SizedBox(height: 10),
+                    Text(
+                      "Date used: ${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}",
+                      style: const TextStyle(color: Colors.grey),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
@@ -424,6 +415,7 @@ class _AttendancePageState extends State<AttendancePage> {
                 ),
               ),
             ),
+
             const SizedBox(height: 20),
 
             if (leaveError != null)
@@ -495,14 +487,14 @@ class _AttendancePageState extends State<AttendancePage> {
                             _buildInfoRow(
                               Icons.access_time,
                               Colors.orangeAccent,
-                              "Total Short Leave Hours",
+                              "Total Used Short Leave Hours",
                               totalHours,
                             ),
                             const SizedBox(height: 10),
                             _buildInfoRow(
                               Icons.timelapse,
                               Colors.purpleAccent,
-                              "Remaining Hours",
+                              "Remaining Short Leave Hours",
                               remainingHours,
                             ),
                           ],
