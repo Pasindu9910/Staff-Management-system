@@ -17,14 +17,27 @@ class _QRReaderPageState extends State<QRReaderPage> {
   bool _isScanned = false;
   bool _isSending = false;
   bool _permissionsGranted = false;
+  bool _mockLocationDetected = false;
 
   @override
   void initState() {
     super.initState();
-    _requestPermissions();
+    _initializeScanner();
   }
 
-  /// ✅ Request both location and camera permissions
+  /// ✅ Always run this when the page opens
+  Future<void> _initializeScanner() async {
+    await _requestPermissions();
+
+    // Always check for mock location — no matter what
+    await _checkForMockLocation();
+
+    if (!_mockLocationDetected) {
+      setState(() => _permissionsGranted = true);
+    }
+  }
+
+  /// ✅ Ask for permissions
   Future<void> _requestPermissions() async {
     LocationPermission locationPermission = await Geolocator.checkPermission();
     if (locationPermission == LocationPermission.denied ||
@@ -37,15 +50,33 @@ class _QRReaderPageState extends State<QRReaderPage> {
       cameraStatus = await Permission.camera.request();
     }
 
-    if ((locationPermission == LocationPermission.always ||
-            locationPermission == LocationPermission.whileInUse) &&
-        cameraStatus.isGranted) {
-      setState(() => _permissionsGranted = true);
-    } else {
-      _showPopup(
+    if (locationPermission == LocationPermission.denied ||
+        cameraStatus.isDenied) {
+      await _showPopup(
         "❌ Camera and Location permissions are required.",
         isError: true,
       );
+      Navigator.pop(context);
+    }
+  }
+
+  /// ✅ Always check for mock/spoofed location
+  Future<void> _checkForMockLocation() async {
+    try {
+      Position pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      if (pos.isMocked) {
+        _mockLocationDetected = true;
+        await _showPopup(
+          "🚫 Mock location detected!\n\nPlease disable any fake GPS or location spoofing apps before using the QR scanner.",
+          isError: true,
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      await _showPopup("❌ Unable to verify location.\n$e", isError: true);
       Navigator.pop(context);
     }
   }
@@ -72,15 +103,17 @@ class _QRReaderPageState extends State<QRReaderPage> {
       ),
     );
 
-    await Future.delayed(const Duration(seconds: 10));
+    await Future.delayed(const Duration(seconds: 6));
 
     if (mounted && Navigator.canPop(context)) {
-      Navigator.of(context).pop(); // close popup
+      Navigator.of(context).pop();
     }
   }
 
+  /// ✅ QR scanning logic
   Future<void> _handleQRCode(String qrData) async {
-    if (_isScanned) return;
+    if (_isScanned || _mockLocationDetected) return;
+
     setState(() {
       _isScanned = true;
       _isSending = true;
@@ -115,7 +148,6 @@ class _QRReaderPageState extends State<QRReaderPage> {
 
       if (branchResponse.statusCode == 200) {
         final branchData = jsonDecode(branchResponse.body);
-
         if (branchData is String) {
           branchFromAPI = branchData.trim();
         } else if (branchData is Map && branchData.containsKey("branch")) {
@@ -128,20 +160,16 @@ class _QRReaderPageState extends State<QRReaderPage> {
             branchFromAPI = firstItem.trim();
           }
         }
-      } else {
-        branchFromAPI = null;
       }
-    } catch (e) {
+    } catch (_) {
       branchFromAPI = null;
     }
 
-    // ✅ Allow attendance if API returns null/empty
     bool allowAttendance = false;
-
     if (branchFromQR == "Colombo-HQ") {
       allowAttendance = true;
     } else if (branchFromAPI == null || branchFromAPI.isEmpty) {
-      allowAttendance = true; // API returned null/empty → allow
+      allowAttendance = true;
     } else if (branchFromAPI.trim() == branchFromQR.trim()) {
       allowAttendance = true;
     }
@@ -156,10 +184,20 @@ class _QRReaderPageState extends State<QRReaderPage> {
       return;
     }
 
-    // ✅ Get current user location
+    // ✅ Double-check location (also detects mock again)
     Position userPos = await Geolocator.getCurrentPosition(
       desiredAccuracy: LocationAccuracy.high,
     );
+
+    if (userPos.isMocked) {
+      await _showPopup(
+        "🚫 Mock location detected!\nPlease disable fake GPS apps before marking attendance.",
+        isError: true,
+      );
+      setState(() => _isSending = false);
+      Navigator.pop(context);
+      return;
+    }
 
     double distance = Geolocator.distanceBetween(
       qrLat,
@@ -168,12 +206,9 @@ class _QRReaderPageState extends State<QRReaderPage> {
       userPos.longitude,
     );
 
-    // ✅ Check distance (if authorized but outside premises)
     if (distance > 50) {
       await _showPopup(
-        "⚠️ You are authorized to mark attendance for this branch, "
-        "but you are not within the required premises.\n\n"
-        "Please move closer to the branch location and try again.",
+        "⚠️ You are authorized to mark attendance, but not within the required premises.\nPlease move closer to the branch.",
         isError: true,
       );
       setState(() => _isSending = false);
@@ -181,7 +216,6 @@ class _QRReaderPageState extends State<QRReaderPage> {
       return;
     }
 
-    // ✅ Save attendance log
     try {
       await http.post(
         Uri.parse("http://portal.ci.lk:9050/emp/v1/savelog"),
@@ -193,7 +227,6 @@ class _QRReaderPageState extends State<QRReaderPage> {
           "longitude": userPos.longitude,
         }),
       );
-
       await _showPopup("✅ Your attendance has been submitted successfully!");
     } catch (e) {
       await _showPopup("❌ Failed to save attendance.\n$e", isError: true);
