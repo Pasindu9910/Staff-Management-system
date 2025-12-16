@@ -217,11 +217,15 @@ class _QRReaderPageState extends State<QRReaderPage> {
     }
 
     try {
+      // Format EPF to 6 digits: leading '9' + zero-padded to 5 digits
+      String rawEpf = epf.replaceAll(RegExp(r"\D"), "");
+      String formattedEpf = '8' + rawEpf.padLeft(5, '0');
+
       await http.post(
         Uri.parse("http://portal.ci.lk:9050/emp/v1/savelog"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "epf": "80$epf",
+          "epf": formattedEpf,
           "branch": branchFromQR,
           "latitude": userPos.latitude,
           "longitude": userPos.longitude,
