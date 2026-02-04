@@ -317,11 +317,8 @@ class _AttendancePageState extends State<AttendancePage> {
                         ),
                         const SizedBox(height: 8),
                         ...records.asMap().entries.map((entry) {
-                          final idx = entry.key;
                           final record = entry.value;
-                          String label = idx == 0
-                              ? 'In time'
-                              : (idx == 1 ? 'Out time' : 'Time');
+                          final label = 'Time ${entry.key + 1}';
 
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6.0),
@@ -375,7 +372,7 @@ class _AttendancePageState extends State<AttendancePage> {
                 child: Column(
                   children: [
                     const Text(
-                      "Check Leave Count (Auto Date)",
+                      "Check Leave Count",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,

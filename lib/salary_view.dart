@@ -24,20 +24,30 @@ class _SalaryViewState extends State<SalaryView> {
 
   String _twoDigits(int n) => n.toString().padLeft(2, '0');
 
-  Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) {
-      setState(() {
-        _dateController.text =
-            "${picked.year}-${_twoDigits(picked.month)}-${_twoDigits(picked.day)}";
-      });
-    }
-  }
+  // Future<void> _selectDate(BuildContext context) async {
+  //   // 👇 Clear previous data BEFORE picking a new date
+  //   setState(() {
+  //     _dateController.clear();
+  //     salarySlip = null;
+  //     deductions = [];
+  //     errorSlip = null;
+  //     errorDeduction = null;
+  //   });
+
+  //   final DateTime? picked = await showDatePicker(
+  //     context: context,
+  //     initialDate: DateTime.now(),
+  //     firstDate: DateTime(2000),
+  //     lastDate: DateTime(2100),
+  //   );
+
+  //   if (picked != null) {
+  //     setState(() {
+  //       _dateController.text =
+  //           "${picked.year}-${_twoDigits(picked.month)}-${_twoDigits(picked.day)}";
+  //     });
+  //   }
+  // }
 
   Future<void> fetchSalarySlip() async {
     String pin = _pinController.text.trim();
@@ -209,8 +219,32 @@ class _SalaryViewState extends State<SalaryView> {
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.date_range),
                       ),
-                      onTap: () => _selectDate(context),
+                      onTap: () async {
+                        // ✅ Clear previous displayed data
+                        setState(() {
+                          salarySlip = null;
+                          deductions = [];
+                          errorSlip = null;
+                          errorDeduction = null;
+                        });
+
+                        // Show date picker
+                        final DateTime? picked = await showDatePicker(
+                          context: context,
+                          initialDate: DateTime.now(),
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2100),
+                        );
+
+                        if (picked != null) {
+                          setState(() {
+                            _dateController.text =
+                                "${picked.year}-${_twoDigits(picked.month)}-${_twoDigits(picked.day)}";
+                          });
+                        }
+                      },
                     ),
+
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
