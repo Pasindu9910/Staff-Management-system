@@ -1,5 +1,7 @@
 import 'package:employee_system/login.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -16,10 +18,15 @@ class _WelcomePageState extends State<WelcomePage>
   late Animation<Offset> _offset1;
   late Animation<Offset> _offset2;
 
+  bool _isCheckingVersion = true;
+  bool _versionValid = false;
+  final String _currentVersion = "1"; // Hardcoded version for id=2
+
   @override
   void initState() {
     super.initState();
 
+    // Animations
     _controller1 = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),
@@ -40,8 +47,62 @@ class _WelcomePageState extends State<WelcomePage>
     ).animate(CurvedAnimation(parent: _controller2, curve: Curves.easeOut));
 
     _controller1.forward().whenComplete(() {
-      _controller2.forward().whenComplete(() {});
+      _controller2.forward();
     });
+
+    // Check version from API
+    _checkVersion();
+  }
+
+  Future<void> _checkVersion() async {
+    try {
+      final response = await http.get(
+        Uri.parse('https://portal.ci.lk:9010/api/v8/getLastversion'),
+      );
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        final serverVersion = data.firstWhere(
+          (element) => element['id'] == 2,
+          orElse: () => null,
+        )?['version'];
+
+        if (serverVersion != null && serverVersion == _currentVersion) {
+          setState(() {
+            _versionValid = true;
+          });
+        } else {
+          _showUpdateDialog();
+        }
+      } else {
+        _showUpdateDialog(); // API failure treated as version mismatch
+      }
+    } catch (e) {
+      _showUpdateDialog(); // Exception treated as version mismatch
+    } finally {
+      setState(() {
+        _isCheckingVersion = false;
+      });
+    }
+  }
+
+  void _showUpdateDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Update Required'),
+        content: const Text('Please update to the newer version'),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -57,68 +118,78 @@ class _WelcomePageState extends State<WelcomePage>
       backgroundColor: const Color(0xFF3B5BF4),
       body: SafeArea(
         child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset('assets/Logo.png', height: 200),
-              const SizedBox(height: 40),
+          child: _isCheckingVersion
+              ? const CircularProgressIndicator(color: Colors.white)
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset('assets/Logo.png', height: 200),
+                    const SizedBox(height: 40),
 
-              SlideTransition(
-                position: _offset1,
-                child: const Text(
-                  "For the people",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 40,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'cursive',
-                  ),
-                ),
-              ),
+                    SlideTransition(
+                      position: _offset1,
+                      child: const Text(
+                        "For the people",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 40,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'cursive',
+                        ),
+                      ),
+                    ),
 
-              // Line 2
-              SlideTransition(
-                position: _offset2,
-                child: const Text(
-                  "By the people",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'cursive',
-                  ),
-                ),
-              ),
+                    SlideTransition(
+                      position: _offset2,
+                      child: const Text(
+                        "By the people",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 27,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'cursive',
+                        ),
+                      ),
+                    ),
 
-              const SizedBox(height: 60),
+                    const SizedBox(height: 60),
 
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const LoginPage()),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 15,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                    ElevatedButton(
+                      onPressed: _versionValid
+                          ? () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const LoginPage(),
+                                ),
+                              );
+                            }
+                          : null, // Disable button if version invalid
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _versionValid
+                            ? Colors.white
+                            : Colors.grey,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 40,
+                          vertical: 15,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        "PROCEED TO LOGIN",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Text(
-                  "PROCEED TO LOGIN",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

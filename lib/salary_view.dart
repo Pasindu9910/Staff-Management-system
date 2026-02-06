@@ -1,7 +1,7 @@
+import 'package:employee_system/global_data.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:employee_system/global_data.dart';
 
 class SalaryView extends StatefulWidget {
   const SalaryView({super.key});
