@@ -217,7 +217,7 @@ class _QRReaderPageState extends State<QRReaderPage> {
     }
 
     try {
-      // Format EPF to 6 digits: leading '9' + zero-padded to 5 digits
+      // Format EPF to 6 digits: leading '8' + zero-padded to 5 digits
       String rawEpf = epf.replaceAll(RegExp(r"\D"), "");
       String formattedEpf = '8' + rawEpf.padLeft(5, '0');
 

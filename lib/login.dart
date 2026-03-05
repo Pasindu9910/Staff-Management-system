@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:employee_system/b_main_menu.dart';
 import 'package:employee_system/global_data.dart';
 import 'package:employee_system/welcome_page.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:http/http.dart' as http;
+import 'package:android_id/android_id.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 
 class LoginPage extends StatefulWidget {
@@ -239,18 +241,45 @@ class _LoginPageState extends State<LoginPage> {
   // ✅ Get Unique Device ID (Replaces MAC)
   Future<String> _getDeviceId() async {
     final deviceInfo = DeviceInfoPlugin();
-    final androidInfo = await deviceInfo.androidInfo;
-    return androidInfo.id; // Unique device identifier
+
+    if (kIsWeb) {
+      throw Exception("Web platform is not supported for device validation.");
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final androidId = await AndroidId().getId();
+      if (androidId != null && androidId.trim().isNotEmpty) {
+        return androidId.trim();
+      }
+      throw Exception("Unable to read Android ID.");
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final iosInfo = await deviceInfo.iosInfo;
+      final vendorId = iosInfo.identifierForVendor;
+      if (vendorId != null && vendorId.trim().isNotEmpty) {
+        return vendorId.trim();
+      }
+      throw Exception("Unable to read iOS identifierForVendor.");
+    }
+
+    throw Exception("Unsupported platform for device validation.");
+  }
+
+  String _formatEpfForApi(String? epfValue) {
+    final rawEpf = (epfValue ?? '').replaceAll(RegExp(r"\D"), "");
+    return '8' + rawEpf.padLeft(5, '0');
   }
 
   // ✅ Device ID Check + Save Logic
   Future<void> _checkDeviceIDAndProceed() async {
     try {
       String deviceID = await _getDeviceId();
+      final formattedEpf = _formatEpfForApi(epf?.toString());
 
       // First check if device exists
       final checkUrl = Uri.parse(
-        "http://portal.ci.lk:9050/emp/v2/getBymac/${Uri.encodeComponent(epf.toString())}",
+        "http://portal.ci.lk:9050/emp/v2/getBymac/${Uri.encodeComponent(formattedEpf)}",
       );
 
       final response = await http.get(
@@ -272,7 +301,7 @@ class _LoginPageState extends State<LoginPage> {
               "Content-Type": "application/json",
               "Accept": "application/json",
             },
-            body: jsonEncode({"epf": epf.toString(), "mac": deviceID}),
+            body: jsonEncode({"epf": formattedEpf, "mac": deviceID}),
           );
 
           if (saveResponse.statusCode == 200) {
