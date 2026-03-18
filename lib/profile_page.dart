@@ -35,10 +35,16 @@ class _ProfilePageState extends State<ProfilePage> {
       );
 
       if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+
         setState(() {
-          employeeData = jsonDecode(response.body);
+          employeeData = data;
           isLoading = false;
         });
+
+        firstName = data['firstName']?.toString();
+        location = data['location']?.toString();
+
         // After data is set, check for birthday and show an in-app dialog
         _checkAndShowBirthday();
       } else {

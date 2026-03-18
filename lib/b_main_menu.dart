@@ -1,3 +1,4 @@
+import 'package:employee_system/bill_payment.dart';
 import 'package:employee_system/login.dart';
 import 'package:employee_system/main_menu.dart';
 import 'package:employee_system/qrreader.dart';
@@ -98,6 +99,16 @@ class MainMenu1 extends StatelessWidget {
                 color: Colors.green,
                 onTap: () {
                   _navigateWithSlide(context, const QRReaderPage());
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                icon: Icons.payment_rounded,
+                title: "Bill Payment",
+                description: "Pay your bills here",
+                color: Colors.green,
+                onTap: () {
+                  _navigateWithSlide(context, const BillPaymentPage());
                 },
               ),
             ],

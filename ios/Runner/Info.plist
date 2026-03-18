@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs camera access to capture bill supporting documents.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs photo library access to attach bill supporting documents.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>This app may save captured bill supporting documents to your photo library.</string>
 </dict>
 </plist>
