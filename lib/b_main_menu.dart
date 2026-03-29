@@ -104,8 +104,8 @@ class MainMenu1 extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 icon: Icons.payment_rounded,
-                title: "Bill Payment",
-                description: "Pay your bills here",
+                title: "Utility Bill",
+                description: "Your bills here",
                 color: Colors.green,
                 onTap: () {
                   _navigateWithSlide(context, const BillPaymentPage());

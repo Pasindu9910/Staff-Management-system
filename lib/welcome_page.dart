@@ -2,6 +2,7 @@ import 'package:employee_system/login.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -12,6 +13,9 @@ class WelcomePage extends StatefulWidget {
 
 class _WelcomePageState extends State<WelcomePage>
     with TickerProviderStateMixin {
+  static final Uri _updateUri = Uri.parse(
+    'http://172.20.11.162:8001/App/StaffApp/Update',
+  );
   late AnimationController _controller1;
   late AnimationController _controller2;
 
@@ -95,8 +99,19 @@ class _WelcomePageState extends State<WelcomePage>
         content: const Text('Please update to the newer version'),
         actions: [
           ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
+            onPressed: () async {
+              final launched = await launchUrl(
+                _updateUri,
+                mode: LaunchMode.externalApplication,
+              );
+
+              if (!launched && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Unable to open the update link'),
+                  ),
+                );
+              }
             },
             child: const Text('OK'),
           ),
