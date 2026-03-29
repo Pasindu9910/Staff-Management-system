@@ -20,7 +20,7 @@ class _WelcomePageState extends State<WelcomePage>
 
   bool _isCheckingVersion = true;
   bool _versionValid = false;
-  final String _currentVersion = "1"; // Hardcoded version for id=2
+  final String _currentVersion = "2"; // Hardcoded version for id=2
 
   @override
   void initState() {

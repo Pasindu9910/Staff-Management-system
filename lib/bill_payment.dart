@@ -23,6 +23,7 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
       'http://124.43.209.65:8001/electric-bills/create';
   static const String _uploadImageUrl =
       'http://124.43.209.65:8001/electric-bills/upload-image';
+  static const int _maxImageSizeBytes = 1024 * 1024;
 
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
@@ -234,7 +235,7 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
         source: ImageSource.camera,
         imageQuality: 85,
       );
-      if (image != null) _addImages(<XFile>[image]);
+      if (image != null) await _addImages(<XFile>[image]);
     } catch (error) {
       _showSnackBar('Unable to open camera: $error');
     }
@@ -243,17 +244,36 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
   Future<void> _pickFromGallery() async {
     try {
       final images = await _picker.pickMultiImage(imageQuality: 85);
-      if (images.isNotEmpty) _addImages(images);
+      if (images.isNotEmpty) await _addImages(images);
     } catch (error) {
       _showSnackBar('Unable to open gallery: $error');
     }
   }
 
-  void _addImages(List<XFile> images) {
+  Future<void> _addImages(List<XFile> images) async {
     final existingPaths = _supportingImages.map((file) => file.path).toSet();
-    final newImages = images
-        .where((file) => !existingPaths.contains(file.path))
-        .toList();
+    final newImages = <XFile>[];
+    final oversizedImages = <String>[];
+
+    for (final file in images) {
+      if (existingPaths.contains(file.path)) continue;
+
+      final size = await file.length();
+      if (size >= _maxImageSizeBytes) {
+        oversizedImages.add(_displayName(file));
+        continue;
+      }
+
+      newImages.add(file);
+    }
+
+    if (oversizedImages.isNotEmpty) {
+      final rejectedNames = oversizedImages.join(', ');
+      _showSnackBar(
+        'Only images smaller than 1 MB are allowed. Skipped: $rejectedNames',
+      );
+    }
+
     if (newImages.isEmpty) return;
     setState(() {
       _supportingImages.addAll(newImages);
