@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+//import 'dart:typed_data';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:employee_system/global_data.dart';
 import 'package:exif/exif.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -23,7 +25,7 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
       'http://124.43.209.65:8001/electric-bills/create';
   static const String _uploadImageUrl =
       'http://124.43.209.65:8001/electric-bills/upload-image';
-  static const int _maxImageSizeBytes = 1024 * 1024;
+  static const int _maxImageSizeBytes = 800 * 1024;
 
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
@@ -253,25 +255,10 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
   Future<void> _addImages(List<XFile> images) async {
     final existingPaths = _supportingImages.map((file) => file.path).toSet();
     final newImages = <XFile>[];
-    final oversizedImages = <String>[];
 
     for (final file in images) {
       if (existingPaths.contains(file.path)) continue;
-
-      final size = await file.length();
-      if (size >= _maxImageSizeBytes) {
-        oversizedImages.add(_displayName(file));
-        continue;
-      }
-
       newImages.add(file);
-    }
-
-    if (oversizedImages.isNotEmpty) {
-      final rejectedNames = oversizedImages.join(', ');
-      _showSnackBar(
-        'Only images smaller than 1 MB are allowed. Skipped: $rejectedNames',
-      );
     }
 
     if (newImages.isEmpty) return;
@@ -313,13 +300,22 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
     });
 
     try {
+      final payload = _buildCreatePayload();
+      print('--- BILL SUBMISSION START ---');
+      print('URL: $_createBillUrl');
+      print('Payload: ${jsonEncode(payload)}');
+
       final createResponse = await http.post(
         Uri.parse(_createBillUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(_buildCreatePayload()),
+        body: jsonEncode(payload),
       );
 
+      print('Response Status: ${createResponse.statusCode}');
+      print('Response Body: ${createResponse.body}');
+
       if (createResponse.statusCode < 200 || createResponse.statusCode >= 300) {
+        print('Error: Bill creation failed.');
         throw Exception(
           'Bill creation failed (${createResponse.statusCode}): ${createResponse.body}',
         );
@@ -333,13 +329,19 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
       }
 
       final failedUploads = <String>[];
-      for (final image in _supportingImages) {
+      print('Total images to upload: ${_supportingImages.length}');
+      for (int i = 0; i < _supportingImages.length; i++) {
+        final image = _supportingImages[i];
         try {
+          print('Uploading image ${i + 1}/${_supportingImages.length}: ${_displayName(image)}');
           await _uploadSupportingDocument(billId: billId, image: image);
+          print('Upload success: ${_displayName(image)}');
         } catch (error) {
+          print('Upload failed: ${_displayName(image)} - $error');
           failedUploads.add('${_displayName(image)}: $error');
         }
       }
+      print('--- BILL SUBMISSION END ---');
 
       if (!mounted) return;
 
@@ -367,6 +369,7 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
         ),
       );
     } catch (error) {
+      print('SUBMISSION EXCEPTION: $error');
       if (mounted) {
         _showSnackBar(error.toString().replaceFirst('Exception: ', ''));
       }
@@ -460,24 +463,48 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
     required int billId,
     required XFile image,
   }) async {
+    String uploadPath = image.path;
+    final size = await File(image.path).length();
+
+    if (size > _maxImageSizeBytes) {
+      final tempDir = await getTemporaryDirectory();
+      final targetPath =
+          '${tempDir.path}${Platform.pathSeparator}${DateTime.now().millisecondsSinceEpoch}.jpg';
+
+      final result = await FlutterImageCompress.compressAndGetFile(
+        image.path,
+        targetPath,
+        quality: 80,
+        minWidth: 1920,
+        minHeight: 1080,
+      );
+
+      if (result != null) {
+        uploadPath = result.path;
+      }
+    }
+
     final tagFile = await _createTagFile(image);
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.parse(_uploadImageUrl).replace(
-        queryParameters: <String, String>{
-          'billId': billId.toString(),
-          'billMonth': DateFormat('yyyy-MM').format(_billMonth!),
-          'billType': billType,
-          'branch': _branchValue,
-          'user': _apiUsername,
-        },
-      ),
+    final uploadUri = Uri.parse(_uploadImageUrl).replace(
+      queryParameters: <String, String>{
+        'billId': billId.toString(),
+        'billMonth': DateFormat('yyyy-MM').format(_billMonth!),
+        'billType': billType,
+        'branch': _branchValue,
+        'user': _apiUsername,
+      },
     );
+
+    print('--- IMAGE UPLOAD START ---');
+    print('Upload URL: $uploadUri');
+    print('File Path: $uploadPath');
+
+    final request = http.MultipartRequest('POST', uploadUri);
 
     request.files.add(
       await http.MultipartFile.fromPath(
         'file',
-        image.path,
+        uploadPath,
         filename: _displayName(image),
       ),
     );
@@ -491,12 +518,18 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
 
     final streamedResponse = await request.send();
     final responseBody = await streamedResponse.stream.bytesToString();
+
+    print('Upload Response Status: ${streamedResponse.statusCode}');
+    print('Upload Response Body: $responseBody');
+
     if (streamedResponse.statusCode < 200 ||
         streamedResponse.statusCode >= 300) {
+      print('Error: Image upload failed.');
       throw Exception(
         'Upload failed (${streamedResponse.statusCode}): $responseBody',
       );
     }
+    print('--- IMAGE UPLOAD END ---');
   }
 
   Future<File> _createTagFile(XFile image) async {

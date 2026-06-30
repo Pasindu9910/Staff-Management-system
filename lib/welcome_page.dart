@@ -22,8 +22,8 @@ class _WelcomePageState extends State<WelcomePage>
   late Animation<Offset> _offset1;
   late Animation<Offset> _offset2;
 
-  bool _isCheckingVersion = true;
-  bool _versionValid = false;
+  bool _isCheckingVersion = false;
+  bool _versionValid = true;
   final String _currentVersion = "2"; // Hardcoded version for id=2
 
   @override
@@ -54,8 +54,8 @@ class _WelcomePageState extends State<WelcomePage>
       _controller2.forward();
     });
 
-    // Check version from API
-    _checkVersion();
+    // Version check temporarily disabled.
+    // _checkVersion();
   }
 
   Future<void> _checkVersion() async {
