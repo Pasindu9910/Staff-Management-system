@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'global_data.dart' as GlobalData;
 
@@ -82,8 +83,49 @@ class _QRReaderPageState extends State<QRReaderPage> {
   }
 
   /// ✅ Popup function (auto closes after 6 seconds)
-  Future<void> _showPopup(String message, {bool isError = false}) async {
+  Future<void> _showPopup(
+    String message, {
+    bool isError = false,
+    String? epf,
+    String? branch,
+    String? employeeBranch,
+    double? latitude,
+    double? longitude,
+  }) async {
     if (!mounted) return;
+
+    double? resolvedLatitude = latitude;
+    double? resolvedLongitude = longitude;
+
+    if (isError && (resolvedLatitude == null || resolvedLongitude == null)) {
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+        );
+        resolvedLatitude = pos.latitude;
+        resolvedLongitude = pos.longitude;
+      } catch (_) {
+        resolvedLatitude = null;
+        resolvedLongitude = null;
+      }
+    }
+
+    final now = DateTime.now();
+    final currentDate = DateFormat('yyyy-MM-dd').format(now);
+    final currentTime = DateFormat('HH:mm:ss').format(now);
+    final displayMessage = isError
+        ? [
+            message,
+            '',
+            'Date: $currentDate',
+            'Time: $currentTime',
+            'Latitude: ${resolvedLatitude?.toStringAsFixed(6) ?? 'Unavailable'}',
+            'Longitude: ${resolvedLongitude?.toStringAsFixed(6) ?? 'Unavailable'}',
+            'EPF: ${epf ?? GlobalData.epf ?? 'Not available'}',
+            'Branch: ${branch ?? 'Not available'}',
+            if (employeeBranch != null) 'Employee Branch: $employeeBranch',
+          ].join('\n')
+        : message;
 
     showDialog(
       context: context,
@@ -92,7 +134,7 @@ class _QRReaderPageState extends State<QRReaderPage> {
         backgroundColor: isError ? Colors.red.shade600 : Colors.green.shade600,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         content: Text(
-          message,
+          displayMessage,
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Colors.white,
@@ -134,7 +176,11 @@ class _QRReaderPageState extends State<QRReaderPage> {
     String? epf = GlobalData.epf;
 
     if (epf == null || epf.isEmpty) {
-      await _showPopup("❌ EPF not found in global data.", isError: true);
+      await _showPopup(
+        "❌ EPF not found in global data.",
+        isError: true,
+        branch: branchFromQR,
+      );
       setState(() => _isSending = false);
       return;
     }
@@ -175,9 +221,17 @@ class _QRReaderPageState extends State<QRReaderPage> {
     }
 
     if (!allowAttendance) {
+      final employeeBranch =
+          branchFromAPI == null || branchFromAPI.trim().isEmpty
+          ? "Not found"
+          : branchFromAPI.trim();
+
       await _showPopup(
         "🚫 You are not authorized to scan this branch's QR code.",
         isError: true,
+        epf: epf,
+        branch: branchFromQR,
+        employeeBranch: employeeBranch,
       );
       setState(() => _isSending = false);
       Navigator.pop(context);
@@ -193,6 +247,8 @@ class _QRReaderPageState extends State<QRReaderPage> {
       await _showPopup(
         "🚫 Mock location detected!\nPlease disable fake GPS apps before marking attendance.",
         isError: true,
+        epf: epf,
+        branch: branchFromQR,
       );
       setState(() => _isSending = false);
       Navigator.pop(context);
@@ -210,6 +266,8 @@ class _QRReaderPageState extends State<QRReaderPage> {
       await _showPopup(
         "⚠️ You are authorized to mark attendance, but not within the required premises.\nPlease move closer to the branch.",
         isError: true,
+        epf: epf,
+        branch: branchFromQR,
       );
       setState(() => _isSending = false);
       Navigator.pop(context);
@@ -233,7 +291,12 @@ class _QRReaderPageState extends State<QRReaderPage> {
       );
       await _showPopup("✅ Your attendance has been submitted successfully!");
     } catch (e) {
-      await _showPopup("❌ Failed to save attendance.\n$e", isError: true);
+      await _showPopup(
+        "❌ Failed to save attendance.\n$e",
+        isError: true,
+        epf: epf,
+        branch: branchFromQR,
+      );
     }
 
     setState(() => _isSending = false);

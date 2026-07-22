@@ -18,6 +18,11 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  // BETA TEST BYPASS - remove this block before production release.
+  static const bool _enableBetaOtpBypass = true;
+  static const String _betaUsername = "beta";
+  static const String _betaPassword = "beta123";
+
   late VideoPlayerController _controller;
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -62,12 +67,33 @@ class _LoginPageState extends State<LoginPage> {
     return _usernameError == null && _passwordError == null;
   }
 
+  bool _isBetaBypassLogin() {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text.trim();
+
+    return _enableBetaOtpBypass &&
+        username == _betaUsername &&
+        password == _betaPassword;
+  }
+
   Future<void> _login() async {
     if (!_validateInputs()) return;
 
     setState(() {
       _isLoading = true;
     });
+
+    // BETA TEST BYPASS - remove this block before production release.
+    if (_isBetaBypassLogin()) {
+      authToken = "beta-test-token";
+      epf = "00001";
+      username = _betaUsername;
+      firstName = "Beta";
+      location = "Beta Test";
+
+      await _checkDeviceIDAndProceed();
+      return;
+    }
 
     final url = Uri.parse("http://portal.ci.lk:8070/auth/gen/login");
 
@@ -88,6 +114,8 @@ class _LoginPageState extends State<LoginPage> {
         authToken = data["token"];
         epf = data["epf"];
         username = data["username"];
+        firstName = data["fname"];
+        location = data["location"];
 
         await _requestOtp();
       } else {

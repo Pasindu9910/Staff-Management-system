@@ -333,7 +333,9 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
       for (int i = 0; i < _supportingImages.length; i++) {
         final image = _supportingImages[i];
         try {
-          print('Uploading image ${i + 1}/${_supportingImages.length}: ${_displayName(image)}');
+          print(
+            'Uploading image ${i + 1}/${_supportingImages.length}: ${_displayName(image)}',
+          );
           await _uploadSupportingDocument(billId: billId, image: image);
           print('Upload success: ${_displayName(image)}');
         } catch (error) {
@@ -684,6 +686,7 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
     required String hint,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    bool readOnly = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,6 +705,8 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
           controller: controller,
           validator: validator,
           keyboardType: keyboardType,
+          readOnly: readOnly,
+          enableInteractiveSelection: !readOnly,
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -905,6 +910,7 @@ class _BillPaymentPageState extends State<BillPaymentPage> {
                             label: 'Branch',
                             hint: 'HEAD OFFICE',
                             validator: _requiredValidator,
+                            readOnly: true,
                           ),
                           const SizedBox(height: 20),
                           _SectionTitle(title: 'Bill Summary', color: accent),
