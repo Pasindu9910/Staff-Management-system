@@ -18,15 +18,9 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  // BETA TEST BYPASS - remove this block before production release.
-  static const bool _enableBetaOtpBypass = true;
-  static const String _betaUsername = "beta";
-  static const String _betaPassword = "beta123";
-
   late VideoPlayerController _controller;
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _otpController = TextEditingController();
 
   bool _isLoading = false;
 
@@ -50,7 +44,6 @@ class _LoginPageState extends State<LoginPage> {
     _controller.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
-    _otpController.dispose();
     super.dispose();
   }
 
@@ -67,33 +60,12 @@ class _LoginPageState extends State<LoginPage> {
     return _usernameError == null && _passwordError == null;
   }
 
-  bool _isBetaBypassLogin() {
-    final username = _usernameController.text.trim();
-    final password = _passwordController.text.trim();
-
-    return _enableBetaOtpBypass &&
-        username == _betaUsername &&
-        password == _betaPassword;
-  }
-
   Future<void> _login() async {
     if (!_validateInputs()) return;
 
     setState(() {
       _isLoading = true;
     });
-
-    // BETA TEST BYPASS - remove this block before production release.
-    if (_isBetaBypassLogin()) {
-      authToken = "beta-test-token";
-      epf = "00001";
-      username = _betaUsername;
-      firstName = "Beta";
-      location = "Beta Test";
-
-      await _checkDeviceIDAndProceed();
-      return;
-    }
 
     final url = Uri.parse("http://portal.ci.lk:8070/auth/gen/login");
 
@@ -117,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
         firstName = data["fname"];
         location = data["location"];
 
-        await _requestOtp();
+        await _checkDeviceIDAndProceed();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -137,132 +109,6 @@ class _LoginPageState extends State<LoginPage> {
       setState(() {
         _isLoading = false;
       });
-    }
-  }
-
-  Future<void> _requestOtp() async {
-    final otpUrl = Uri.parse("http://portal.ci.lk:8070/otp/sms");
-
-    try {
-      final otpResponse = await http.get(
-        otpUrl,
-        headers: {
-          "Accept": "application/json",
-          "Authorization": "Bearer $authToken",
-        },
-      );
-
-      if (otpResponse.statusCode == 200) {
-        _showOtpDialog();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to request OTP: ${otpResponse.statusCode}"),
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("OTP Request Error: $e")));
-    }
-  }
-
-  void _showOtpDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: Colors.white.withOpacity(0.95),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  "OTP VERIFICATION",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: _otpController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.lock_outline),
-                    hintText: "Enter OTP",
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _otpController.clear();
-                      },
-                      child: const Text("Cancel"),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        final otp = _otpController.text.trim();
-                        Navigator.pop(context);
-                        _verifyOtp(otp);
-                      },
-                      child: const Text("Verify OTP"),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _verifyOtp(String otp) async {
-    if (otp.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Please enter OTP.")));
-      return;
-    }
-
-    final checkUrl = Uri.parse("http://portal.ci.lk:8070/otp/checkOtp/$otp");
-
-    try {
-      final verifyResponse = await http.get(
-        checkUrl,
-        headers: {"Authorization": "Bearer $authToken"},
-      );
-
-      if (verifyResponse.statusCode == 200) {
-        final verifyData = jsonDecode(verifyResponse.body);
-
-        if (verifyData["otpStatus"] == "true") {
-          await _checkDeviceIDAndProceed();
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Invalid OTP. Please try again.")),
-          );
-        }
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("OTP Error: $e")));
     }
   }
 

@@ -5,7 +5,6 @@ import 'package:employee_system/login.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:employee_system/attendance.dart';
-import 'package:employee_system/salary_view.dart';
 import 'package:employee_system/profile_page.dart';
 
 class MainMenu extends StatefulWidget {
@@ -77,7 +76,6 @@ class _MainMenuState extends State<MainMenu> {
   final List<String> _pageTitles = [
     'Dashboard',
     'Attendance',
-    'Salary View',
     'Profile',
   ];
 
@@ -95,7 +93,6 @@ class _MainMenuState extends State<MainMenu> {
   List<Widget> get _pages => [
     _buildHomePage(),
     const AttendancePage(),
-    const SalaryView(),
     const ProfilePage(),
   ];
 
@@ -195,10 +192,6 @@ class _MainMenuState extends State<MainMenu> {
               icon: Icon(Icons.access_time),
               label: "Attendance",
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long),
-              label: "Salary",
-            ),
             BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
           ],
         ),
@@ -258,9 +251,9 @@ class _MainMenuState extends State<MainMenu> {
                 onTap: () => _onItemTapped(1),
               ),
               _buildDashboardCard(
-                icon: Icons.receipt_long,
-                title: "Salary View",
-                subtitle: "Access salary details.",
+                icon: Icons.person_outline,
+                title: "Profile",
+                subtitle: "View personal details.",
                 color: const Color(0xFF3B5BF4),
                 onTap: () => _onItemTapped(2),
               ),
