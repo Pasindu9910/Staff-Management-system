@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Employee System</string>
+	<string>STAFF අපි</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -46,10 +46,19 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>This app needs camera access to capture bill supporting documents.</string>
+	<string>This app needs camera access to scan attendance QR codes and capture bill supporting documents.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs photo library access to attach bill supporting documents.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app may save captured bill supporting documents to your photo library.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app needs location access while in use to verify your branch location when scanning attendance QR codes.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
